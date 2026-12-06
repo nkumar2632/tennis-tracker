@@ -42,6 +42,13 @@ picks up the new version.
   with the ones that don't apply greyed out (returns only for the returner). Tag a missed return as
   FH or BH return so return-in-play % counts it; untagged, the app assumes the return went in and
   the error came later. Stats show **missed returns by side** for each player.
+- **Big points:** on a break point, set point or match point the line under the score turns into a
+  banner, e.g. **BREAK POINT #2 for Lee** (Lee's second break point this game), **SET POINT #3 for
+  Sam** (his third of the set) or **MATCH POINT for Sam** (the number shows from the second one on;
+  match points count over the whole match). Blue is Sam's chance, grey the opponent's. Only the
+  biggest shows: a set point that is also a break point says set point. On a no-ad deciding point
+  both players can have one, so both show, by color. The banner sits where the status line was, so
+  the buttons don't move.
 - **Undo** steps back one tap. Tap the last-point line, or **Points**, to change, delete or insert
   any point.
 - **Wrong server?** ••• → **Change server…** and pick who is serving this game. It applies from the

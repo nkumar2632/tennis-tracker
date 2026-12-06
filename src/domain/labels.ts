@@ -1,4 +1,5 @@
 /** Plain-language wording, so the timeline never needs codes like "1:FOR". */
+import type { BigPoint, BigPointKind } from './bigPoints';
 import { isFast4 } from './format';
 import type { GameSummary, Replay, ReplayedPoint } from './replay';
 import { setScoreLine, type ScoreState } from './scoring';
@@ -138,4 +139,20 @@ export function gameHeading(game: GameSummary, names: BySide<string>): string {
   if (game.kind === 'match_tiebreak') return 'Match tiebreak';
   if (game.kind === 'tiebreak') return `Set ${game.setNumber} · Tiebreak`;
   return `Set ${game.setNumber} · Game ${gameNumberInSet(game)} · ${names[game.server]} serving`;
+}
+
+const BIG_POINT_LABELS: Record<BigPointKind, string> = {
+  break: 'Break point',
+  set: 'Set point',
+  match: 'Match point',
+};
+
+/** e.g. "Break point", "Set point #2" (the side's second of the set): the number shows from the second on. */
+export function bigPointLabel(bp: BigPoint): string {
+  return BIG_POINT_LABELS[bp.kind] + (bp.number > 1 ? ` #${bp.number}` : '');
+}
+
+/** e.g. "Break point #2 for Lee". */
+export function describeBigPoint(bp: BigPoint, names: BySide<string>): string {
+  return `${bigPointLabel(bp)} for ${names[bp.side]}`;
 }

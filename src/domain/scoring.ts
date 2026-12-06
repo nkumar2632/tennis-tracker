@@ -246,6 +246,32 @@ export function isBreakPoint(format: MatchFormat, state: ScoreState): boolean {
   return wouldWinGame(format, state, otherSide(serverOf(state)));
 }
 
+/** What a side would win by winning the next point, when that is at least the current game. */
+export interface PointStake {
+  side: Side;
+  /** The biggest thing that point would win: the game, the set (or set tiebreak) or the match. */
+  wins: 'game' | 'set' | 'match';
+  /** The side is receiving in a regular game (not a tiebreak): a break point. */
+  breakPoint: boolean;
+}
+
+/**
+ * For each side that would win the current game or tiebreak by winning the next point, what it would
+ * win. Usually one side at most; both on a no-ad deciding point or a sudden-death tiebreak point.
+ */
+export function pointStakes(format: MatchFormat, state: ScoreState): PointStake[] {
+  if (state.winner) return [];
+  const server = serverOf(state);
+  const stakes: PointStake[] = [];
+  for (const side of ['player', 'opponent'] as const) {
+    if (!wouldWinGame(format, state, side)) continue;
+    const result = scorePoint(format, state, side);
+    const wins = result.matchWinner ? 'match' : result.setWinner ? 'set' : 'game';
+    stakes.push({ side, wins, breakPoint: !state.tiebreak && side !== server });
+  }
+  return stakes;
+}
+
 /** Break points, 30-30, deuce/advantage (incl. the no-ad deciding point), and every tiebreak point. */
 export function isPressurePoint(format: MatchFormat, state: ScoreState): boolean {
   if (state.winner) return false;

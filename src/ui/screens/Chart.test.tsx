@@ -138,6 +138,36 @@ describe('point entry', () => {
     expect(screen.getByRole('button', { name: /Undo/ })).toBeTruthy();
   });
 
+  it('shows a banner on break points, numbered within the game, alongside the second serve', async () => {
+    await openChart({ ...play(match, 'o o'), id: 'm1' });
+    expect(statusText()).toContain('1st serve · Sam serving');
+    tap('Lee winner');
+    expect(statusText()).toBe('Break point for Lee');
+    tap('Sam winner');
+    expect(statusText()).toBe('Break point #2 for Lee');
+    tap('Fault');
+    expect(statusText()).toBe('2ND SERVEBreak point #2 for Lee');
+    tap('Lee unforced error'); // 30-40
+    expect(statusText()).toBe('Break point #3 for Lee');
+    tap('Sam winner'); // deuce
+    expect(statusText()).toContain('1st serve · Sam serving');
+  });
+
+  it('shows set and match points, and none once the match is over', async () => {
+    const late = newMatch(FORMAT_PRESETS.bestOf3, {
+      opponentName: 'Lee',
+      startingScore: { completedSets: [{ games: { player: 6, opponent: 3 } }], games: { player: 5, opponent: 4 } },
+    });
+    await openChart({ ...play(late, 'p p'), id: 'm1' });
+    tap('Sam winner');
+    expect(statusText()).toBe('Match point for Sam');
+    tap('Lee winner');
+    expect(statusText()).toBe('Match point #2 for Sam');
+    tap('Sam winner');
+    expect(screen.getAllByText('Sam won 6-3 6-4').length).toBeGreaterThan(0);
+    expect(statusText()).not.toContain('point');
+  });
+
   it('ends a match early from the menu', async () => {
     const view = await openChart();
     tap('Sam winner');
@@ -171,7 +201,9 @@ describe('Fast4', () => {
   it('scores the 4-4 tiebreak point as the decider, served by the player who received first', async () => {
     const fast4 = { ...play(newMatch(FORMAT_PRESETS.fast4, { opponentName: 'Lee' }), 'gp go gp go gp go p p p p o o o o'), id: 'm1' };
     await openChart(fast4);
-    expect(statusText()).toContain('1st serve · Lee serving · Tiebreak');
+    // One point for the set either way; the scoreboard shows Lee serving it.
+    expect(statusText()).toBe('Set point #5 for SamSet point for Lee');
+    expect(document.querySelector('.sb-opponent .sb-serve')!.getAttribute('aria-label')).toBe('serving');
     tap('Lee winner');
     await waitFor(async () => expect((await stored()).points).toHaveLength(fast4.points.length + 1));
     // Lee won the set 4-3 on the deciding point and serves first in set 2.

@@ -4,7 +4,8 @@
  */
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link, useLocation } from 'wouter';
-import { describeEvent, describePoint, resultLine, scoreLine, strokeChoices, strokeQuestion } from '../../domain/labels';
+import { nextBigPoints } from '../../domain/bigPoints';
+import { bigPointLabel, describeEvent, describePoint, resultLine, scoreLine, strokeChoices, strokeQuestion } from '../../domain/labels';
 import {
   appendPoint,
   awardCurrentGame,
@@ -122,6 +123,8 @@ export function ChartScreen({ id }: { id: string }) {
   const lastEntry = match.points.at(-1);
   const lastEvent = lastEntry && !isPoint(lastEntry) ? lastEntry : null;
   const chips = last && !lastEvent && !match.pendingFault && !over && !ended ? strokeChoices(last) : [];
+  // Break, set and match points riding on the next point, for the banner.
+  const bigPoints = over || ended ? [] : nextBigPoints(r);
 
   /** Ignore a second tap that lands too soon after the previous one. */
   const guarded = (e: MouseEvent<HTMLElement>, action: () => void) => {
@@ -178,9 +181,27 @@ export function ChartScreen({ id }: { id: string }) {
 
       <Scoreboard state={state} names={names} server={server} />
 
-      <div className={match.pendingFault ? 'status status-second' : 'status'} role="status" aria-live="polite">
-        {match.pendingFault ? <strong>2ND SERVE · {names[server!]} serving</strong> : status}
-      </div>
+      {bigPoints.length > 0 ? (
+        // Same place and height as the usual status line, so nothing below it moves.
+        <div className="status status-big" role="status" aria-live="polite">
+          {match.pendingFault && <span className="big-second">2ND SERVE</span>}
+          {bigPoints.map((bp) => (
+            <span key={`${bp.side}-${bp.kind}-${bp.number}`} className={`big-point big-${bp.side}`}>
+              <span className="big-point-text">
+                {bigPointLabel(bp)}{' '}
+                {/* One for each side (a no-ad deciding point): no room for names, the colors say whose. */}
+                <span className={bigPoints.length > 1 ? 'sr-only' : 'big-point-for'}>for {names[bp.side]}</span>
+              </span>
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div className={match.pendingFault ? 'status status-second' : 'status'} role="status" aria-live="polite">
+          <span className="status-text">
+            {match.pendingFault ? <strong>2ND SERVE · {names[server!]} serving</strong> : status}
+          </span>
+        </div>
+      )}
 
       {lastEvent ? (
         <button
