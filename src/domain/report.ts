@@ -3,7 +3,7 @@ import { EVENT_TYPE_LABELS, SURFACE_LABELS, formatSummary, resultLine } from './
 import { replay, type Replay } from './replay';
 import { compareWithSeason, monthsBefore, seasonBaseline, type SeasonComparison } from './season';
 import { setScoreLine } from './scoring';
-import { statTables, strokeTable, type StatTable, type StrokeRow } from './statRows';
+import { missedReturnsTable, statTables, strokeTable, type MissedReturnRow, type StatTable, type StrokeRow } from './statRows';
 import { computeStats } from './stats';
 import type { BySide, Match } from './types';
 
@@ -28,6 +28,7 @@ export interface Report {
   info: string[];
   tables: StatTable[];
   strokes: StrokeRow[] | null;
+  missedReturns: MissedReturnRow[] | null;
   comparison: SeasonComparison;
   /** e.g. "the 12 months up to Oct 21, 2026, practice matches excluded" */
   seasonDescription: string;
@@ -70,6 +71,7 @@ export function buildReport(match: Match, allMatches: readonly Match[], names: B
     info,
     tables: statTables(stats),
     strokes: strokeTable(stats),
+    missedReturns: missedReturnsTable(stats),
     comparison: compareWithSeason(stats, seasonBaseline(allMatches, match)),
     seasonDescription: `${formatDate(monthsBefore(match.date, 12))} to ${formatDate(match.date)}, practice matches excluded`,
     notes: match.notes.trim(),

@@ -1,7 +1,7 @@
 /** Per-match and per-set stats for both players. Only stats the entry screen collects. */
 import { useState } from 'react';
 import type { Replay } from '../../domain/replay';
-import { NO_DATA, isRatio, percentText, statTables, strokeTable } from '../../domain/statRows';
+import { NO_DATA, isRatio, missedReturnsTable, percentText, statTables, strokeTable } from '../../domain/statRows';
 import { chartedSetNumbers, computeStats, type Ratio } from '../../domain/stats';
 import type { BySide } from '../../domain/types';
 import { SIDES } from '../../domain/types';
@@ -27,6 +27,7 @@ export function StatsView({ r, names }: { r: Replay; names: BySide<string> }) {
   const stats = computeStats(r, scope === undefined ? {} : { setNumber: scope });
   const tables = statTables(stats);
   const strokes = strokeTable(stats);
+  const missedReturns = missedReturnsTable(stats);
   const setLabel = (n: number) =>
     r.games.some((g) => g.setNumber === n && g.kind === 'match_tiebreak') ? 'Match tiebreak' : `Set ${n}`;
 
@@ -96,6 +97,28 @@ export function StatsView({ r, names }: { r: Replay; names: BySide<string> }) {
                 <td>{s.unforcedErrors.player}</td>
                 <td>{s.winners.opponent}</td>
                 <td>{s.unforcedErrors.opponent}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      {missedReturns && (
+        <table className="stat-table">
+          <caption>Missed returns by side</caption>
+          <thead>
+            <tr>
+              <th aria-label="Return side" />
+              <th className="col-player">{names.player}</th>
+              <th>{names.opponent}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {missedReturns.map((row) => (
+              <tr key={row.label}>
+                <th scope="row">{row.label}</th>
+                <td>{row.values.player}</td>
+                <td>{row.values.opponent}</td>
               </tr>
             ))}
           </tbody>

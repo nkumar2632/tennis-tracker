@@ -134,3 +134,20 @@ export function strokeTable(stats: MatchStats): StrokeRow[] | null {
   // Strokes tagged only on forced errors don't appear in this table.
   return used.length > 0 ? used : null;
 }
+
+export interface MissedReturnRow {
+  label: string;
+  values: BySide<number>;
+}
+
+/**
+ * Returns each player missed, by side (unreturned serves they faced plus their return errors), where
+ * the side was recorded; null when no side was recorded.
+ */
+export function missedReturnsTable(stats: MatchStats): MissedReturnRow[] | null {
+  const rows: MissedReturnRow[] = (['forehand', 'backhand'] as const).map((side) => ({
+    label: side === 'forehand' ? 'Forehand' : 'Backhand',
+    values: { player: stats.player.return.missedReturns[side], opponent: stats.opponent.return.missedReturns[side] },
+  }));
+  return rows.some((r) => r.values.player + r.values.opponent > 0) ? rows : null;
+}

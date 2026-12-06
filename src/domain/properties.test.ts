@@ -7,12 +7,12 @@ import { describe, expect, it } from 'vitest';
 import { FORMAT_PRESETS, isFinishedSetScore, setsToWin } from './format';
 import { appendPoint, deletePoint, editPoint, insertPoint, recordFault, replaceLog, undo, type PointEdit } from './log';
 import { replay } from './replay';
-import { setsWon, type ScoreState } from './scoring';
+import { serverOf, setsWon, type ScoreState } from './scoring';
 import { simulateMatch } from './simulate';
 import { computeStats, chartedSetNumbers } from './stats';
 import { newMatch } from './test-helpers';
 import type { Ending, Match, MatchFormat, Point } from './types';
-import { STROKES, isServeEnding, otherSide } from './types';
+import { RETURN_STROKES, STROKES, isReturnStroke, isServeEnding, otherSide } from './types';
 
 const ENDINGS: Ending[] = ['ace', 'unreturned', 'double_fault', 'winner', 'forced_error', 'unforced_error'];
 
@@ -32,7 +32,9 @@ const editArb: fc.Arbitrary<PointEdit> = fc
   })
   .map((e) => {
     const edit: PointEdit = { ending: e.ending, endedBy: e.endedBy, serve: e.ending === 'double_fault' ? 2 : e.serve };
-    if (e.stroke && !isServeEnding(e.ending)) edit.stroke = e.stroke;
+    // Rally endings take any stroke; an unreturned serve only the side of the missed return.
+    const fits = e.ending === 'unreturned' ? RETURN_STROKES.includes(e.stroke!) : !isServeEnding(e.ending);
+    if (e.stroke && fits) edit.stroke = e.stroke;
     return edit;
   });
 
@@ -135,7 +137,10 @@ describe('log operation invariants', () => {
       fc.property(matchArb, editArb, (m, edit) => {
         fc.pre(replay(m).final.winner === null);
         const before = edit.serve === 2 ? recordFault(m, 1) : m;
-        const after = appendPoint(before, edit, 2, 'new');
+        // Only the receiver hits a return.
+        const { stroke, ...rest } = edit;
+        const serverHitReturn = !isServeEnding(edit.ending) && isReturnStroke(stroke) && edit.endedBy === serverOf(replay(before).final);
+        const after = appendPoint(before, serverHitReturn || !stroke ? rest : edit, 2, 'new');
         const undone = undo(after, 3);
         expect(undone.points).toEqual(before.points);
         expect(undone.pendingFault).toBe(before.pendingFault);

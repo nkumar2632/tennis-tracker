@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { backupFileName, makeBackup, parseBackup, type Backup } from '../../domain/backup';
+import { planMerge, type MergePlan } from '../../domain/merge';
 import { matchesOf, newPlayer } from '../../domain/players';
 import type { Match, Player } from '../../domain/types';
 import { db } from '../../storage/db';
-import { BACKED_UP_SETTINGS, deletePlayer, replaceAllData, requestPersistentStorage, savePlayer } from '../../storage/repo';
+import { BACKED_UP_SETTINGS, addData, deletePlayer, replaceAllData, requestPersistentStorage, savePlayer } from '../../storage/repo';
 import { ErrorBox, Sheet, TopBar } from '../components';
 import { errorMessage, useMatches, usePlayers, useSettings } from '../hooks';
 import { shareFile } from '../share';
@@ -122,7 +123,9 @@ export function SettingsScreen() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<Backup | null>(null);
+  const [adding, setAdding] = useState<{ file: Backup; plan: MergePlan } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const addInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     void requestPersistentStorage().then(setPersisted);
@@ -149,8 +152,36 @@ export function SettingsScreen() {
     setMessage(null);
     if (!file) return;
     const parsed = parseBackup(await file.text());
-    if (parsed.ok) setPending(parsed.backup);
-    else setError(parsed.error);
+    if (!parsed.ok) setError(parsed.error);
+    else if (parsed.backup.kind === 'match') {
+      setError("That's a match file, not a backup. Use “Add matches from a file…” to add it without replacing anything.");
+    } else setPending(parsed.backup);
+  };
+
+  const pickAddFile = async (file: File | undefined) => {
+    setError(null);
+    setMessage(null);
+    if (!file) return;
+    const parsed = parseBackup(await file.text());
+    if (!parsed.ok) return setError(parsed.error);
+    const plan = planMerge({ players, matches }, parsed.backup);
+    if (plan.matches.length === 0 && plan.newPlayers.length === 0) {
+      setMessage('Nothing new to add: those matches are already on this phone.');
+    } else setAdding({ file: parsed.backup, plan });
+  };
+
+  const add = async (plan: MergePlan) => {
+    setAdding(null);
+    try {
+      await whenSaved();
+      await addData(db, plan.newPlayers, plan.matches);
+      for (const m of plan.matches) forgetMatch(m.id);
+      const parts = [plan.added > 0 && `added ${matchCount(plan.added)}`, plan.updated > 0 && `updated ${matchCount(plan.updated)}`];
+      const done = parts.filter(Boolean).join(' and ') || `added ${playerCount(plan.newPlayers.length)}`;
+      setMessage(`Done: ${done}.`);
+    } catch (e) {
+      setError(`Couldn't add; nothing was changed. ${errorMessage(e)}`);
+    }
   };
 
   const restore = async (backup: Backup) => {
@@ -171,10 +202,11 @@ export function SettingsScreen() {
 
       <PlayersSection matches={matches} />
 
-      <h2 className="section-title">Backup</h2>
+      <h2 className="section-title">Backup and sharing</h2>
       <p className="muted">
         Everything lives only on this phone. Back up after matches and save the file somewhere safe (Files, iCloud
-        Drive, email to yourself).
+        Drive, email to yourself). To add a match someone sent you (from a match&apos;s Report tab), or another
+        phone&apos;s backup, use Add matches: it never replaces anything.
       </p>
       <div className="stack">
         <button type="button" className="btn btn-primary" onClick={() => void backUp()}>
@@ -190,6 +222,19 @@ export function SettingsScreen() {
           aria-label="Backup file"
           onChange={(e) => {
             void pickFile(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+        <button type="button" className="btn" onClick={() => addInput.current?.click()}>
+          Add matches from a file…
+        </button>
+        <input
+          ref={addInput}
+          type="file"
+          hidden
+          aria-label="Match file to add"
+          onChange={(e) => {
+            void pickAddFile(e.target.files?.[0]);
             e.target.value = '';
           }}
         />
@@ -212,6 +257,28 @@ export function SettingsScreen() {
         Testing tools
       </Link>
 
+      {adding && (
+        <Sheet title="Add matches?" onClose={() => setAdding(null)}>
+          <p>
+            From {adding.file.kind === 'match' ? 'a match file' : 'a backup'}
+            {adding.file.exportedAt ? ` made ${shortDate(adding.file.exportedAt.slice(0, 10))}` : ''}. Nothing on this phone is
+            replaced.
+          </p>
+          <ul className="add-summary">
+            {adding.plan.players.map((p) => (
+              <li key={p.name}>
+                {p.name} <span className="muted">({p.isNew ? 'new player' : 'already on this phone'})</span>
+              </li>
+            ))}
+            {adding.plan.added > 0 && <li>{matchCount(adding.plan.added)} to add</li>}
+            {adding.plan.updated > 0 && <li>{matchCount(adding.plan.updated)} to update with a newer version</li>}
+            {adding.plan.unchanged > 0 && <li className="muted">{matchCount(adding.plan.unchanged)} already here</li>}
+          </ul>
+          <button type="button" className="btn btn-primary" onClick={() => void add(adding.plan)}>
+            Add
+          </button>
+        </Sheet>
+      )}
       {pending && (
         <Sheet title="Replace everything?" onClose={() => setPending(null)}>
           <p>

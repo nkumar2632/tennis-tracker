@@ -3,7 +3,7 @@ import { isFast4 } from './format';
 import type { GameSummary, Replay, ReplayedPoint } from './replay';
 import { setScoreLine, type ScoreState } from './scoring';
 import type { BySide, Ending, EventType, Match, MatchFormat, Side, Stroke, Surface } from './types';
-import { STROKES, isServeEnding, otherSide } from './types';
+import { RETURN_STROKES, STROKES, isReturnStroke, isServeEnding, otherSide } from './types';
 
 export const ENDING_LABELS: Record<Ending, string> = {
   ace: 'ace',
@@ -20,8 +20,25 @@ export const STROKE_LABELS: Record<Stroke, string> = {
   volley: 'volley',
   overhead: 'overhead',
   drop_shot: 'drop shot',
+  forehand_return: 'forehand return',
+  backhand_return: 'backhand return',
   return: 'return',
 };
+
+/** Short labels for the shot buttons (four to a row on a phone). */
+export const STROKE_BUTTON_LABELS: Record<Stroke, string> = {
+  forehand: 'Forehand',
+  backhand: 'Backhand',
+  volley: 'Volley',
+  overhead: 'Overhead',
+  drop_shot: 'Drop shot',
+  forehand_return: 'FH return',
+  backhand_return: 'BH return',
+  return: 'Return',
+};
+
+/** The shot buttons, always all shown in this order so the row never shifts (returns last). */
+export const STROKE_BUTTONS: readonly Stroke[] = STROKES.filter((s) => s !== 'return');
 
 export const EVENT_TYPE_LABELS: Record<EventType, string> = {
   hs_dual: 'HS dual match',
@@ -36,22 +53,32 @@ export const SURFACE_LABELS: Record<Surface, string> = {
   grass: 'Grass',
 };
 
-/** e.g. "Sam: backhand unforced error" or "Lee: ace (2nd serve)". */
+/** e.g. "Sam: backhand unforced error", "Lee: ace (2nd serve)" or "Sam: unreturned serve to Lee's backhand". */
 export function describePoint(rp: ReplayedPoint, names: BySide<string>): string {
   const { point } = rp;
   const who = names[rp.endedBy];
-  const what = point.stroke
-    ? `${STROKE_LABELS[point.stroke]} ${ENDING_LABELS[point.ending]}`
-    : ENDING_LABELS[point.ending];
+  let what = ENDING_LABELS[point.ending];
+  if (point.stroke && point.ending === 'unreturned') {
+    what += ` to ${names[rp.receiver]}'s ${point.stroke === 'forehand_return' ? 'forehand' : 'backhand'}`;
+  } else if (point.stroke) what = `${STROKE_LABELS[point.stroke]} ${what}`;
   const secondServe = point.serve === 2 && point.ending !== 'double_fault' ? ' (2nd serve)' : '';
   return `${who}: ${what}${secondServe}`;
 }
 
-/** Stroke chips to offer for a point: none for serve endings; Return first when the receiver ended it. */
+/**
+ * The shot buttons that apply to a point (the others are shown greyed out): none for aces and double
+ * faults; only the return sides for an unreturned serve; returns only when the receiver ended it.
+ */
 export function strokeChoices(rp: Pick<ReplayedPoint, 'point' | 'endedBy' | 'receiver'>): Stroke[] {
+  if (rp.point.ending === 'unreturned') return [...RETURN_STROKES];
   if (isServeEnding(rp.point.ending)) return [];
-  const rally = STROKES.filter((s) => s !== 'return');
-  return rp.endedBy === rp.receiver ? ['return', ...rally] : rally;
+  return rp.endedBy === rp.receiver ? [...STROKE_BUTTONS] : STROKE_BUTTONS.filter((s) => !isReturnStroke(s));
+}
+
+/** The question above the shot buttons, e.g. "Lee's unforced error: which shot?". */
+export function strokeQuestion(rp: Pick<ReplayedPoint, 'point' | 'endedBy' | 'receiver'>, names: BySide<string>): string {
+  if (rp.point.ending === 'unreturned') return `${names[rp.receiver]}'s missed return: which side?`;
+  return `${names[rp.endedBy]}'s ${ENDING_LABELS[rp.point.ending]}: which shot?`;
 }
 
 /** e.g. "Best of 3 sets · 7-pt tiebreak at 6-6 · 10-pt match tiebreak for the 3rd set · no-ad". */

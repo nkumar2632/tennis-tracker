@@ -1,14 +1,14 @@
 /** Every logged point, newest first and grouped by game; tap one to change, delete or insert before it. */
 import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { ENDING_LABELS, STROKE_LABELS, gameHeading, strokeChoices } from '../../domain/labels';
+import { gameHeading, strokeChoices, strokeQuestion } from '../../domain/labels';
 import { deletePoint, editPoint, insertPoint, type PointEdit } from '../../domain/log';
 import { isResumable } from '../../domain/match';
 import { replay } from '../../domain/replay';
 import { pointScoreLabel } from '../../domain/scoring';
-import type { Ending, Side } from '../../domain/types';
-import { SIDES, isServeEnding, otherSide } from '../../domain/types';
-import { ErrorBox, TopBar } from '../components';
+import type { Ending, Side, Stroke } from '../../domain/types';
+import { SIDES, isReturnStroke, isServeEnding, otherSide } from '../../domain/types';
+import { ErrorBox, StrokeButtons, TopBar } from '../components';
 import { namesFor, useMatchEditor, usePlayers } from '../hooks';
 import { Timeline } from '../match/Timeline';
 
@@ -83,19 +83,23 @@ export function PointEditorScreen({
   const d: PointEdit = draft ?? (inserting
     ? { serve: 1, ending: 'winner', endedBy: 'player' }
     : { serve: rp.point.serve, ending: rp.point.ending, endedBy: rp.endedBy, ...(rp.point.stroke ? { stroke: rp.point.stroke } : {}) });
-  const choicesFor = (e: PointEdit) =>
-    strokeChoices({ point: { ...rp.point, ending: e.ending }, endedBy: e.endedBy ?? server, receiver: otherSide(server) });
+  const targetFor = (e: PointEdit) => ({ point: { ...rp.point, ending: e.ending }, endedBy: e.endedBy ?? server, receiver: otherSide(server) });
+  const choicesFor = (e: PointEdit) => strokeChoices(targetFor(e));
   const update = (patch: Partial<PointEdit>) => {
     const next: PointEdit = { ...d, ...patch };
     // A different player means a different shot: don't carry the old stroke over.
     if (patch.endedBy !== undefined && patch.endedBy !== d.endedBy) delete next.stroke;
     if (next.ending === 'double_fault') next.serve = 2;
     if (isServeEnding(next.ending)) next.endedBy = server;
-    // Drop a stroke that no longer fits (e.g. Return after switching to the server's error).
-    if (next.stroke && !choicesFor(next).includes(next.stroke)) delete next.stroke;
+    // Drop a stroke that no longer fits (e.g. a return after switching to the server's error). An old
+    // "return" tag (side not recorded) stays while the point still ends on the returner's shot.
+    const choices = choicesFor(next);
+    const fits = (st: Stroke) => choices.includes(st) || (st === 'return' && choices.some(isReturnStroke));
+    if (next.stroke && !fits(next.stroke)) delete next.stroke;
     setDraft(next);
   };
   const choices = choicesFor(d);
+  const strokeTarget = targetFor(d);
   const done = () => navigate(`/match/${id}/${list}`);
 
   const save = () => {
@@ -173,16 +177,8 @@ export function PointEditorScreen({
 
       {choices.length > 0 && (
         <div className="field">
-          <span className="field-label">
-            {names[d.endedBy ?? server]}&apos;s {ENDING_LABELS[d.ending]}: which shot? (optional)
-          </span>
-          <div className="strokes-grid">
-            {choices.map((s) => (
-              <button key={s} type="button" aria-pressed={d.stroke === s} className={d.stroke === s ? 'chip on' : 'chip'} onClick={() => update({ stroke: d.stroke === s ? undefined : s })}>
-                {STROKE_LABELS[s][0]!.toUpperCase() + STROKE_LABELS[s].slice(1)}
-              </button>
-            ))}
-          </div>
+          <span className="field-label">{strokeQuestion(strokeTarget, names)} (optional)</span>
+          <StrokeButtons choices={choices} value={d.stroke} onChange={(s) => update({ stroke: s })} />
         </div>
       )}
 

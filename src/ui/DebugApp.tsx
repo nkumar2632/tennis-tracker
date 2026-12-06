@@ -5,7 +5,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { FORMAT_PRESETS, FORMAT_PRESET_LABELS, type FormatPresetKey } from '../domain/format';
-import { describePoint } from '../domain/labels';
+import { describePoint, strokeChoices } from '../domain/labels';
 import {
   appendPoint,
   canUndo,
@@ -30,7 +30,7 @@ import {
   type SideStats,
 } from '../domain/stats';
 import type { BySide, Match, MatchFormat, Side, Stroke } from '../domain/types';
-import { STROKES, isServeEnding } from '../domain/types';
+import { STROKES } from '../domain/types';
 import { db } from '../storage/db';
 import { deleteMatch, getMatch, listMatches, requestPersistentStorage, savePlayer, setSetting } from '../storage/repo';
 import { useCurrentPlayer } from './hooks';
@@ -332,11 +332,11 @@ export function DebugApp() {
             </button>
           </div>
 
-          {last && !isServeEnding(last.point.ending) && (
+          {last && strokeChoices(last).length > 0 && (
             <div className="card">
               <p className="muted">Stroke for last point (optional): {describePoint(last, NAMES)}</p>
               <div className="chips">
-                {STROKES.filter((s) => s !== 'return' || last.point.endedBy === last.receiver).map((s: Stroke) => (
+                {strokeChoices(last).map((s: Stroke) => (
                   <button
                     key={s}
                     type="button"

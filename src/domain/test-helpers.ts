@@ -7,7 +7,7 @@
  *   F            first-serve fault only (point still in progress)
  *   pW pU pF     player winner / unforced error / forced error (oW oU oF for the opponent)
  *   2<token>     same, on the second serve (a fault is logged first), e.g. 2pW, 2A
- *   <token>:fh   with a stroke: fh bh vo oh ds rt
+ *   <token>:fh   with a stroke: fh bh vo oh ds, fr br (forehand/backhand return), rt (return, side not recorded)
  *   gp / go      player / opponent wins a game with four straight winners
  *   <token>*n    repeat n times, e.g. gp*6
  */
@@ -22,6 +22,8 @@ const STROKE_CODES: Record<string, Stroke> = {
   vo: 'volley',
   oh: 'overhead',
   ds: 'drop_shot',
+  fr: 'forehand_return',
+  br: 'backhand_return',
   rt: 'return',
 };
 

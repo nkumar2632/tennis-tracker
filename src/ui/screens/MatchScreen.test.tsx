@@ -59,6 +59,17 @@ describe('stats tab', () => {
     expect(row('Break points converted').textContent).toBe('Break points converted——');
   });
 
+  it('shows missed returns by side once a side has been recorded', async () => {
+    await open('/match/m1');
+    expect(screen.queryByText('Missed returns by side')).toBeNull();
+    cleanup();
+    await resetData();
+    await open('/match/m1', { ...play(newMatch(FORMAT_PRESETS.bestOf3, { opponentName: 'Lee' }), 'S:br oU:br S:fr'), id: 'm1' });
+    const table = screen.getByText('Missed returns by side').closest('table')!;
+    expect(within(table).getByRole('rowheader', { name: 'Forehand' }).closest('tr')!.textContent).toBe('Forehand01');
+    expect(within(table).getByRole('rowheader', { name: 'Backhand' }).closest('tr')!.textContent).toBe('Backhand02');
+  });
+
   it('switches between the match and each set', async () => {
     const twoSets = { ...play(newMatch(FORMAT_PRESETS.bestOf3, { opponentName: 'Lee' }), 'gp*6 A A A A'), id: 'm1' };
     await open('/match/m1', twoSets);
@@ -106,6 +117,18 @@ describe('report tab', () => {
     tap('Share both');
     await waitFor(() => expect(share).toHaveBeenCalledTimes(2));
     expect((share.mock.calls[1] as unknown as [{ files: File[] }])[0].files).toHaveLength(2);
+  });
+
+  it('shares the whole match as a file for the app on another phone', async () => {
+    const share = stubShare();
+    await open('/match/m1/report');
+    fireEvent.click(await screen.findByRole('button', { name: 'Share match file' }));
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    const [file] = (share.mock.calls[0] as unknown as [{ files: File[] }])[0].files;
+    expect(file!.name).toBe('Sam vs Lee 2026-10-01.json');
+    const parsed = JSON.parse(await file!.text());
+    expect(parsed).toMatchObject({ app: 'tennis-tracker', kind: 'match', players: [{ id: 'p1', name: 'Sam' }] });
+    expect(parsed.matches[0].points).toHaveLength(fixture.points.length);
   });
 
   it('explains when there are too few matches to compare with', async () => {

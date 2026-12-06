@@ -6,6 +6,11 @@ export function newPlayer(name: string, now = Date.now(), id = newId()): Player 
   return { id, name: name.trim().replace(/\s+/g, ' '), createdAt: now };
 }
 
+/** Case- and spacing-insensitive, so "Sam  Lee" and "sam lee" are the same player. */
+export function playerNameKey(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
 /** Oldest first, so the order never changes as players are added. */
 export function sortPlayers(players: readonly Player[]): Player[] {
   return [...players].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));

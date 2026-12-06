@@ -58,6 +58,29 @@ describe('point editor', () => {
     await waitFor(async () => expect((await stored()).points[0]).toMatchObject({ ending: 'forced_error', stroke: 'backhand' }));
   });
 
+  it("keeps an old Return tag (side not recorded) while the point still ends on the returner's shot", async () => {
+    const m = play(base, 'oU:rt'); // Sam serves; Lee's return error, tagged before sides were recorded
+    await seed(m);
+    renderAt(`/match/m1/points/${m.points[0]!.id}`);
+    await screen.findByText(/score before/);
+    tap('Lee forced error');
+    tap('Save');
+    await waitFor(async () => expect((await stored()).points[0]).toMatchObject({ ending: 'forced_error', stroke: 'return' }));
+  });
+
+  it('records the side of the missed return on an unreturned serve, with the other shots greyed out', async () => {
+    const m = play(base, 'S:fr');
+    await seed(m);
+    renderAt(`/match/m1/points/${m.points[0]!.id}`);
+    await screen.findByText(/score before/);
+    expect(screen.getByText("Lee's missed return: which side? (optional)")).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Forehand return' }).getAttribute('aria-pressed')).toBe('true');
+    expect((screen.getByRole('button', { name: 'Forehand' }) as HTMLButtonElement).disabled).toBe(true);
+    tap('Backhand return');
+    tap('Save');
+    await waitFor(async () => expect((await stored()).points[0]).toMatchObject({ ending: 'unreturned', stroke: 'backhand_return' }));
+  });
+
   it('switches to the second serve when double fault is chosen', async () => {
     const m = play(base, 'p');
     await seed(m);

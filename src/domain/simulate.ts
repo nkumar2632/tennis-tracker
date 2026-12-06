@@ -48,7 +48,7 @@ function rallyEnding(rand: () => number, server: Side, serve: 1 | 2, withStrokes
       ['overhead', 4],
       ['drop_shot', 5],
     ];
-    if (endedBy !== server) strokes.push(['return', 8]);
+    if (endedBy !== server) strokes.push(['forehand_return', 4], ['backhand_return', 4]);
     input.stroke = pick(rand, strokes);
   }
   return input;
@@ -80,7 +80,10 @@ export function simulateMatch(
     let input: PointInput;
     if (serve === 2 && rand() < 0.1) input = { ending: 'double_fault' };
     else if (rand() < (serve === 1 ? 0.06 : 0.01)) input = { ending: 'ace' };
-    else if (rand() < (serve === 1 ? 0.1 : 0.05)) input = { ending: 'unreturned' };
+    else if (rand() < (serve === 1 ? 0.1 : 0.05)) {
+      input = { ending: 'unreturned' };
+      if (withStrokes && rand() < 0.6) input.stroke = rand() < 0.5 ? 'forehand_return' : 'backhand_return';
+    }
     else input = rallyEnding(rand, server, serve, withStrokes);
     m = appendPoint(m, input, t, nextId());
     logged += 1;

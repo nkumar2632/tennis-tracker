@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FORMAT_PRESETS } from './format';
 import { describePoint } from './labels';
+import { missedReturnsTable } from './statRows';
 import { replay } from './replay';
 import {
   aggregateStats,
@@ -62,6 +63,8 @@ describe('hand-charted fixture', () => {
     expect(P.return).toEqual({
       // 13 serves in; not in play: 4 aces, 1 unreturned, 2 return errors (points 10 and 14)
       returnInPlay: { num: 6, den: 13 },
+      // The fixture's return errors were tagged before sides were recorded.
+      missedReturns: { forehand: 0, backhand: 0 },
       pointsWonVsFirstServe: { num: 4, den: 11 },
       pointsWonVsSecondServe: { num: 2, den: 3 },
       returnGamesWon: { num: 1, den: 2 },
@@ -69,6 +72,7 @@ describe('hand-charted fixture', () => {
     expect(O.return).toEqual({
       // 13 serves in; not in play: 1 ace, 1 unreturned. O's return winner (point 5) is in play.
       returnInPlay: { num: 11, den: 13 },
+      missedReturns: { forehand: 0, backhand: 0 },
       pointsWonVsFirstServe: { num: 5, den: 10 },
       pointsWonVsSecondServe: { num: 2, den: 4 },
       returnGamesWon: { num: 1, den: 2 },
@@ -133,6 +137,24 @@ describe('stat edge cases', () => {
     const s = computeStats(replay(play(newMatch(), 'p o p o D'))); // DF at 30-30
     expect(s.player.serve.doubleFaults).toBe(1);
     expect(s.player.serve.doubleFaultsOnPressure).toBe(1);
+  });
+
+  it("counts missed returns by side: unreturned serves faced and the returner's return errors", () => {
+    // Sam serves all five points; Lee returns.
+    const m = play(newMatch(), 'S:br oU:br oF:fr oW:fr S:fr');
+    const s = computeStats(replay(m));
+    expect(s.opponent.return.missedReturns).toEqual({ forehand: 2, backhand: 2 });
+    expect(s.player.return.missedReturns).toEqual({ forehand: 0, backhand: 0 });
+    // Only Lee's forehand return winner was a return in play.
+    expect(s.opponent.return.returnInPlay).toEqual({ num: 1, den: 5 });
+    expect(s.player.serve.unreturnedServes).toBe(2);
+    expect(s.opponent.strokes.unforcedErrors.backhand_return).toBe(1);
+    expect(s.opponent.strokes.winners.forehand_return).toBe(1);
+    expect(missedReturnsTable(s)).toEqual([
+      { label: 'Forehand', values: { player: 0, opponent: 2 } },
+      { label: 'Backhand', values: { player: 0, opponent: 2 } },
+    ]);
+    expect(missedReturnsTable(computeStats(replay(play(newMatch(), 'S oU:rt'))))).toBeNull();
   });
 
   it('reports no stroke data when none was recorded', () => {
