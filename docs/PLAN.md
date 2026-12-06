@@ -12,7 +12,7 @@ two ever disagree; update this file when a decision changes.
 - [x] **Phase 5:** several players (added at the owner's request after Phase 4)
 - [x] **Phase 6:** return sides, a fixed shot row, sending a match to another phone (owner's requests after using the app)
 - [x] **Phase 7:** change the server and award missed games mid-match
-- [ ] **Phase 8:** big-point banner (break, set and match points) while charting
+- [x] **Phase 8:** big-point banner (break, set and match points) while charting
 
 Stop at the end of each phase so the owner can test on their iPhone.
 
@@ -158,7 +158,7 @@ schema 3), replay of them (`awardGame`, `changeServer` in `scoring.ts`), `awardC
 and Excel. Tests in `src/domain/corrections.test.ts`, and the property tests now mix corrections
 into random matches.
 
-**Phase 8 (in progress):** the big-point banner on point entry. `pointStakes` in `scoring.ts` says
+**Phase 8 (done):** the big-point banner on point entry. `pointStakes` in `scoring.ts` says
 what each side would win with the next point (game, set or match, and whether it's a break point);
 `nextBigPoints` in `src/domain/bigPoints.ts` picks the banner and numbers it from the charted points.
 Tests in `src/domain/bigPoints.test.ts`, a property test that the stakes match what winning each point

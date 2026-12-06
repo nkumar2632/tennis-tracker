@@ -105,7 +105,7 @@ Every decision, including later ones, is recorded in the Decisions table in [PLA
 | Oct 24 | Fast4 format | [#7](https://github.com/nkumar2632/tennis-tracker/pull/7) |
 | Dec 6 | **Phase 6:** return sides, a fixed shot row, sending a match to another phone | [#8](https://github.com/nkumar2632/tennis-tracker/pull/8) |
 | Dec 6 | **Phase 7:** change the server and award missed games mid-match | [#9](https://github.com/nkumar2632/tennis-tracker/pull/9) |
-| Dec 6 | **Phase 8:** big-point banner (break, set and match points) | |
+| Dec 6 | **Phase 8:** big-point banner (break, set and match points) | [#10](https://github.com/nkumar2632/tennis-tracker/pull/10) |
 
 ## 6. Phase by phase
 
