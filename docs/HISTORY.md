@@ -1,6 +1,6 @@
 # Tennis Tracker: project history and build record
 
-*Last updated December 6, 2026, after Phase 6.*
+*Last updated December 6, 2026, after Phase 7.*
 
 I built Tennis Tracker to chart my son's junior tennis matches point by point from the stands. This
 document records why I built it, what I set out to do, the decisions I made, and how it came
@@ -103,7 +103,8 @@ Every decision, including later ones, is recorded in the Decisions table in [PLA
 | Oct 23 | **Phase 5:** several players | [#5](https://github.com/nkumar2632/tennis-tracker/pull/5) |
 | Oct 24 | Project history and a small fix | [#6](https://github.com/nkumar2632/tennis-tracker/pull/6) |
 | Oct 24 | Fast4 format | [#7](https://github.com/nkumar2632/tennis-tracker/pull/7) |
-| Dec 6 | **Phase 6:** return sides, a fixed shot row, sending a match to another phone | |
+| Dec 6 | **Phase 6:** return sides, a fixed shot row, sending a match to another phone | [#8](https://github.com/nkumar2632/tennis-tracker/pull/8) |
+| Dec 6 | **Phase 7:** change the server and award missed games mid-match | |
 
 ## 6. Phase by phase
 
@@ -232,6 +233,20 @@ After charting a few matches I asked for three changes:
 Before release, the full flow was checked in a browser at iPhone size: charting on one phone,
 sharing the file, and adding it on a second phone.
 
+### Phase 7: keeping the chart in step with the match
+
+Two more things I needed courtside:
+
+- **Changing who is serving** in the middle of a match, when the app has it wrong (••• → Change
+  server…). It fixes the current game, including points already charted in it, and the rotation
+  carries on from there. Earlier games aren't touched.
+- **Awarding a game** I missed (••• → Award a game…), one tap per game, so I can catch the score up
+  and carry on charting from the middle of a match.
+
+Both are kept in the match's log as corrections alongside the points, so the score, the server and
+every stat stay consistent, Undo works on them, and they show (and can be removed) in the timeline.
+Awarded games count in the score but not in the stats, since their points weren't charted.
+
 ## 7. Practical notes
 
 - **Where the data lives:** only on the phone, in the home-screen app's storage. GitHub hosts the
@@ -311,6 +326,7 @@ Real match data lives on phones, so formats only ever move forward, with an upgr
 | `Match.schemaVersion` | 1, then 2 (Phase 5) | 2 adds `playerId` |
 | Backup file | 1, then 2 (Phase 5) | 2 adds the player list; version 1 files still restore. Phase 6 match files use the same format, marked `kind: "match"` |
 | `Point.stroke` values | Phase 6 | adds `forehand_return` and `backhand_return`; older `return` tags stay valid |
+| `Match.schemaVersion` | 3 (Phase 7) | the log (`Match.points`) can also hold corrections: `game_awarded` and `server_changed` |
 
 ## 9. Changing the app later
 
@@ -344,7 +360,7 @@ Reload banner on Home or Settings. The installed version number is at the bottom
 
 **Testing approach:** domain unit and property tests; storage tests against an in-memory IndexedDB;
 screen tests that render the real routes in happy-dom; and manual browser checks at iPhone sizes. As
-of Phase 6: 249 tests in 21 files.
+of Phase 7: 267 tests in 22 files.
 
 ## 10. Known limits and ideas not built
 

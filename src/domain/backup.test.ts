@@ -54,7 +54,7 @@ describe('backup', () => {
     const [player] = parsed.backup.players;
     expect(parsed.backup.players).toHaveLength(1);
     expect(player!.name).toBe('Sam');
-    expect(parsed.backup.matches).toEqual([{ ...match, playerId: player!.id }]);
+    expect(parsed.backup.matches).toEqual([{ ...match, playerId: player!.id, schemaVersion: 2 }]);
     expect(parsed.backup.settings).toEqual({ lastSetup: null, currentPlayerId: player!.id });
     // No name saved: "Player". Nothing at all: no players.
     const unnamed = parseBackup(JSON.stringify({ ...v1, settings: {} }));

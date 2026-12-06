@@ -45,6 +45,8 @@ export function matchInfo(match: Match, r: Replay, names: BySide<string>): strin
     match.opponentHand ? `${names.opponent} is ${match.opponentHand}-handed` : '',
   ].filter(Boolean);
   let charted = `${r.points.length} points charted`;
+  const awarded = r.events.filter((e) => e.event.kind === 'game_awarded').length;
+  if (awarded > 0) charted += `, ${awarded} ${awarded === 1 ? 'game' : 'games'} awarded without charting`;
   if (match.startingScore) {
     const start = replay({ ...match, points: [] }).final;
     const sets = setScoreLine(start, 'player');

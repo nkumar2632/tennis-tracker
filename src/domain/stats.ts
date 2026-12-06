@@ -196,7 +196,8 @@ function addPoint(stats: BySide<SideStats>, rp: ReplayedPoint): void {
 
 function addGames(stats: BySide<SideStats>, games: GameSummary[], scope: StatsScope): void {
   games.forEach((game, i) => {
-    if (game.kind !== 'game' || !game.winner || !inScope(scope, game.setNumber)) return;
+    // Awarded games count in the score, not in the stats: they weren't charted.
+    if (game.kind !== 'game' || !game.winner || game.awarded || !inScope(scope, game.setNumber)) return;
     const server = game.server;
     const receiver = otherSide(server);
     add(stats[server].serve.serviceGamesHeld, game.winner === server);
@@ -205,7 +206,7 @@ function addGames(stats: BySide<SideStats>, games: GameSummary[], scope: StatsSc
     // Response after a break: only when the very next game is a finished regular game.
     const next = games[i + 1];
     const broken = game.winner === receiver;
-    if (!broken || !next || next.kind !== 'game' || !next.winner) return;
+    if (!broken || !next || next.kind !== 'game' || !next.winner || next.awarded) return;
     add(stats[receiver].response.consolidation, next.winner === receiver);
     add(stats[server].response.breakBack, next.winner === server);
   });

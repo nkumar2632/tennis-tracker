@@ -1,6 +1,10 @@
-/** Every point in plain language, grouped by game. Tap a point to change it. */
+/**
+ * Every point in plain language, grouped by game. Tap a point to change it. Corrections (an awarded
+ * game, a server change) appear in sequence and can be removed.
+ */
+import { useState } from 'react';
 import { Link } from 'wouter';
-import { describePoint, gameHeading, scoreLine } from '../../domain/labels';
+import { describeEvent, describePoint, gameHeading, scoreLine } from '../../domain/labels';
 import type { Replay, ReplayedPoint } from '../../domain/replay';
 import { pointScoreLabel } from '../../domain/scoring';
 import type { BySide } from '../../domain/types';
@@ -16,14 +20,18 @@ export function Timeline({
   names,
   editBase,
   newestFirst = false,
+  onRemoveEvent,
 }: {
   r: Replay;
   names: BySide<string>;
   /** Where point links go, e.g. "/match/abc/timeline" → "/match/abc/timeline/<pointId>". */
   editBase: string;
   newestFirst?: boolean;
+  /** Remove a correction (asked to confirm first). */
+  onRemoveEvent?: (eventId: string) => void;
 }) {
-  if (r.points.length === 0) return <p className="muted">No points charted yet.</p>;
+  const [confirming, setConfirming] = useState<string | null>(null);
+  if (r.games.length === 0) return <p className="muted">No points charted yet.</p>;
   const games = newestFirst ? [...r.games].reverse() : r.games;
   return (
     <div className="timeline">
@@ -32,22 +40,39 @@ export function Timeline({
         {names.player} first.
       </p>
       {games.map((game) => {
-        const indices = newestFirst ? [...game.pointIndices].reverse() : game.pointIndices;
-        const last = r.points[game.pointIndices.at(-1)!]!;
+        const items = newestFirst ? [...game.items].reverse() : game.items;
         return (
           <section key={game.number} className="game-group">
             <h3 className="game-heading">
-              {gameHeading(game, r, names)}
+              {gameHeading(game, names)}
               {game.kind !== 'game' && <span className="muted"> ({names.player}&apos;s points first)</span>}
-              {game.winner && (
+              {game.winner && game.after && (
                 <span className="game-result">
                   {' '}
-                  · won by {names[game.winner]} · {scoreLine(last.after, 'player')}
+                  · {game.awarded ? 'awarded to' : 'won by'} {names[game.winner]} · {scoreLine(game.after, 'player')}
                 </span>
               )}
             </h3>
             <ol className="point-list">
-              {indices.map((i) => {
+              {items.map((item) => {
+                if (item.kind === 'event') {
+                  const { event } = r.events[item.index]!;
+                  return (
+                    <li key={event.id} className="event-row">
+                      <span className="point-desc">{describeEvent(event, names)}</span>
+                      {onRemoveEvent && (
+                        <button
+                          type="button"
+                          className="btn-small"
+                          onClick={() => (confirming === event.id ? onRemoveEvent(event.id) : setConfirming(event.id))}
+                        >
+                          {confirming === event.id ? 'Tap again to remove' : 'Remove'}
+                        </button>
+                      )}
+                    </li>
+                  );
+                }
+                const i = item.index;
                 const rp = r.points[i]!;
                 return (
                   <li key={rp.point.id}>

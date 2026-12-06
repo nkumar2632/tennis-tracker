@@ -1,4 +1,5 @@
 /** Which matches make up "his season", and how one match compares with it. */
+import { pointsOf } from './match';
 import { replay } from './replay';
 import { computeStats, pct, sumStats, type MatchStats, type Ratio, type SideStats } from './stats';
 import type { Match } from './types';
@@ -36,7 +37,7 @@ export function seasonBaseline(all: readonly Match[], current: Match, options: S
       m.id !== current.id &&
       m.playerId === current.playerId &&
       isFinished(m) &&
-      m.points.length > 0 &&
+      pointsOf(m).length > 0 &&
       (includePractice || m.eventType !== 'practice') &&
       m.date > from &&
       m.date <= current.date,

@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FORMAT_PRESETS } from '../../domain/format';
+import { pointsOf } from '../../domain/match';
 import { replay } from '../../domain/replay';
 import { newMatch, play } from '../../domain/test-helpers';
 import { db } from '../../storage/db';
@@ -88,7 +89,7 @@ describe('point entry', () => {
     expect(button('Backhand return').disabled).toBe(false);
     tap('Backhand return');
     expect(lastPoint()).toContain("Sam: unreturned serve to Lee's backhand (2nd serve)");
-    await waitFor(async () => expect((await stored()).points.at(-1)!.stroke).toBe('backhand_return'));
+    await waitFor(async () => expect(pointsOf(await stored()).at(-1)!.stroke).toBe('backhand_return'));
     tap('Ace');
     expect(screen.queryByRole('button', { name: 'Forehand' })).toBeNull();
   });
@@ -181,6 +182,43 @@ describe('Fast4', () => {
       tiebreak: { player: 4, opponent: 5 },
       winner: 'opponent',
     });
+  });
+});
+
+describe('corrections from the match menu', () => {
+  const sheet = (title: string) => within(screen.getByRole('dialog', { name: title }));
+
+  it('changes who is serving this game, re-scoring points already charted in it', async () => {
+    await openChart();
+    tap('Ace'); // charted as Sam's ace, but Lee is actually serving
+    tap('Match menu');
+    tap('Change server…');
+    fireEvent.click(sheet('Who is serving this game?').getByRole('button', { name: 'Lee' }));
+    expect(statusText()).toContain('1st serve · Lee serving');
+    expect(lastPoint()).toContain('Point 1 · Lee: ace');
+    await waitFor(async () => expect((await stored()).points[0]).toMatchObject({ kind: 'server_changed', server: 'opponent' }));
+    tap(/Undo/);
+    expect(statusText()).toContain('Undid: Server changed: Lee serves');
+    expect(statusText()).toContain('1st serve · Sam serving');
+  });
+
+  it('awards missed games, one tap each, then charting carries on', async () => {
+    await openChart();
+    tap('Match menu');
+    tap('Award a game…');
+    const award = sheet('Award a game');
+    fireEvent.click(award.getByRole('button', { name: 'Game to Lee' }));
+    fireEvent.click(award.getByRole('button', { name: 'Game to Sam' }));
+    expect(award.getByText(/^1-1 \(Sam first\) · Sam serving next$/)).toBeTruthy();
+    fireEvent.click(award.getByRole('button', { name: 'Done' }));
+    expect(lastPoint()).toContain('✓ Game awarded to Sam');
+    expect(screen.queryByRole('button', { name: 'Forehand' })).toBeNull();
+    await waitFor(async () => expect(replay(await stored()).final.games).toEqual({ player: 1, opponent: 1 }));
+    tap(/Undo/);
+    expect(statusText()).toContain('Undid: Game awarded to Sam (not charted)');
+    tap('Lee winner');
+    await waitFor(async () => expect(replay(await stored()).final.games).toEqual({ player: 0, opponent: 1 }));
+    expect(lastPoint()).toContain('Point 1 · Lee: winner');
   });
 });
 

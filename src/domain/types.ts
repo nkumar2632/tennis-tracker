@@ -86,6 +86,21 @@ export interface Point {
   loggedAt: number;
 }
 
+/**
+ * A correction made while charting, kept in the log in order with the points:
+ * - game_awarded: the current game goes to `winner` without (all of) its points being charted;
+ * - server_changed: `server` serves from here on (placed at the start of a game to fix who serves it).
+ */
+export type LogEvent =
+  | { id: string; kind: 'game_awarded'; winner: Side; loggedAt: number }
+  | { id: string; kind: 'server_changed'; server: Side; loggedAt: number };
+
+export type LogEntry = Point | LogEvent;
+
+export function isPoint(entry: LogEntry): entry is Point {
+  return !('kind' in entry);
+}
+
 export interface MatchFormat {
   /** 1 (a single set, e.g. an 8-game pro set) or 3. */
   bestOf: 1 | 3;
@@ -168,8 +183,11 @@ export interface Match {
   firstServer: Side;
   startingScore?: StartingScore;
 
-  /** THE log. */
-  points: Point[];
+  /**
+   * THE log: every point, in order, plus any corrections made while charting (a game awarded
+   * without charting it, or a change of server). Named `points` for older saved data.
+   */
+  points: LogEntry[];
   /** First serve was a fault and the point is not finished yet. Persisted so resume is exact. */
   pendingFault: boolean;
 }

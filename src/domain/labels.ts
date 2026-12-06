@@ -2,7 +2,7 @@
 import { isFast4 } from './format';
 import type { GameSummary, Replay, ReplayedPoint } from './replay';
 import { setScoreLine, type ScoreState } from './scoring';
-import type { BySide, Ending, EventType, Match, MatchFormat, Side, Stroke, Surface } from './types';
+import type { BySide, Ending, EventType, LogEvent, Match, MatchFormat, Side, Stroke, Surface } from './types';
 import { RETURN_STROKES, STROKES, isReturnStroke, isServeEnding, otherSide } from './types';
 
 export const ENDING_LABELS: Record<Ending, string> = {
@@ -118,19 +118,24 @@ export function resultLine(match: Match, r: Replay, names: BySide<string>): stri
     case 'suspended':
       return `Suspended at ${score}`;
     default:
-      return r.points.length === 0 ? 'Not started' : `In progress · ${score}`;
+      return r.games.length === 0 ? 'Not started' : `In progress · ${score}`;
   }
 }
 
 /** 1-based number of a game within its set (a set tiebreak is game 13 of a 6-game set). */
-export function gameNumberInSet(game: GameSummary, r: Replay): number {
-  const first = r.points[game.pointIndices[0]!]!;
-  return first.before.games.player + first.before.games.opponent + 1;
+export function gameNumberInSet(game: GameSummary): number {
+  return game.before.games.player + game.before.games.opponent + 1;
+}
+
+/** e.g. "Game awarded to Sam (not charted)" or "Server changed: Lee serves"; `short` drops the detail. */
+export function describeEvent(event: LogEvent, names: BySide<string>, short = false): string {
+  if (event.kind === 'game_awarded') return `Game awarded to ${names[event.winner]}${short ? '' : ' (not charted)'}`;
+  return short ? `${names[event.server]} serving` : `Server changed: ${names[event.server]} serves`;
 }
 
 /** e.g. "Set 1 · Game 3 · Sam serving", "Set 2 · Tiebreak", "Match tiebreak". */
-export function gameHeading(game: GameSummary, r: Replay, names: BySide<string>): string {
+export function gameHeading(game: GameSummary, names: BySide<string>): string {
   if (game.kind === 'match_tiebreak') return 'Match tiebreak';
   if (game.kind === 'tiebreak') return `Set ${game.setNumber} · Tiebreak`;
-  return `Set ${game.setNumber} · Game ${gameNumberInSet(game, r)} · ${names[game.server]} serving`;
+  return `Set ${game.setNumber} · Game ${gameNumberInSet(game)} · ${names[game.server]} serving`;
 }

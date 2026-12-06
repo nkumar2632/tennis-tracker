@@ -71,6 +71,12 @@ function matchProblem(m: unknown, version: number, playerIds: ReadonlySet<string
   if (!isObject(m.format) || validateFormat(m.format as never).length > 0) return 'invalid format';
   if (!Array.isArray(m.points)) return 'missing point log';
   for (const p of m.points) {
+    if (isObject(p) && 'kind' in p) {
+      // A correction: an awarded game or a server change.
+      const side = p.kind === 'game_awarded' ? p.winner : p.kind === 'server_changed' ? p.server : undefined;
+      if (typeof p.id !== 'string' || !SIDES.includes(side as never)) return 'invalid correction';
+      continue;
+    }
     if (!isObject(p) || typeof p.id !== 'string' || (p.serve !== 1 && p.serve !== 2)) return 'invalid point';
     if (!ENDINGS.includes(p.ending as string) || !SIDES.includes(p.endedBy as never)) return 'invalid point';
   }

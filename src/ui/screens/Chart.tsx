@@ -4,13 +4,16 @@
  */
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link, useLocation } from 'wouter';
-import { describePoint, resultLine, strokeChoices, strokeQuestion } from '../../domain/labels';
+import { describeEvent, describePoint, resultLine, scoreLine, strokeChoices, strokeQuestion } from '../../domain/labels';
 import {
   appendPoint,
+  awardCurrentGame,
   canUndo,
   endMatchEarly,
+  lastActionIndex,
   recordFault,
   resumeMatch,
+  setServer,
   setStroke,
   suspendMatch,
   undo,
@@ -18,8 +21,8 @@ import {
 } from '../../domain/log';
 import { replay, type ReplayedPoint } from '../../domain/replay';
 import { pointScoreLabel, serverOf, type ScoreState } from '../../domain/scoring';
-import type { BySide, Ending, Side } from '../../domain/types';
-import { SIDES } from '../../domain/types';
+import type { BySide, Ending, LogEvent, Side } from '../../domain/types';
+import { SIDES, isPoint } from '../../domain/types';
 import { db } from '../../storage/db';
 import { setSetting } from '../../storage/repo';
 import { Sheet, StrokeButtons } from '../components';
@@ -84,7 +87,7 @@ export function ChartScreen({ id }: { id: string }) {
   const { match, error, setError, apply } = useMatchEditor(id);
   const players = usePlayers();
   const [, navigate] = useLocation();
-  const [menu, setMenu] = useState<'none' | 'main' | 'end'>('none');
+  const [menu, setMenu] = useState<'none' | 'main' | 'end' | 'server' | 'award'>('none');
   const [toast, setToast] = useState<string | null>(null);
   const lastTap = useRef(-Infinity);
 
@@ -115,7 +118,10 @@ export function ChartScreen({ id }: { id: string }) {
   const ended = match.status === 'retired' || match.status === 'stopped';
   const server = over || ended ? null : serverOf(state);
   const last = r.points.at(-1);
-  const chips = last && !match.pendingFault && !over && !ended ? strokeChoices(last) : [];
+  // A correction (awarded game, server change) at the end of the log is what the last tap did.
+  const lastEntry = match.points.at(-1);
+  const lastEvent = lastEntry && !isPoint(lastEntry) ? lastEntry : null;
+  const chips = last && !lastEvent && !match.pendingFault && !over && !ended ? strokeChoices(last) : [];
 
   /** Ignore a second tap that lands too soon after the previous one. */
   const guarded = (e: MouseEvent<HTMLElement>, action: () => void) => {
@@ -132,8 +138,11 @@ export function ChartScreen({ id }: { id: string }) {
     guarded(e, () => {
       if (match.pendingFault) {
         if (apply((m) => undo(m))) setToast('Undid the fault: back to 1st serve');
-      } else if (last && apply((m) => undo(m))) {
-        setToast(`Undid point ${last.index + 1} (${describePoint(last, names)})`);
+      } else {
+        const entry = match.points[lastActionIndex(match)];
+        if (!entry || !apply((m) => undo(m))) return;
+        const rp = r.points.find((p) => p.point.id === entry.id);
+        setToast(rp ? `Undid point ${rp.index + 1} (${describePoint(rp, names)})` : `Undid: ${describeEvent(entry as LogEvent, names)}`);
       }
     });
 
@@ -173,6 +182,19 @@ export function ChartScreen({ id }: { id: string }) {
         {match.pendingFault ? <strong>2ND SERVE · {names[server!]} serving</strong> : status}
       </div>
 
+      {lastEvent ? (
+        <button
+          type="button"
+          className="lastpoint"
+          onClick={() => navigate(`/match/${id}/points`)}
+          aria-label={`Last change: ${describeEvent(lastEvent, names)}. Tap to see the points.`}
+        >
+          <span key={lastEvent.id} className="lastpoint-text flash">
+            ✓ {describeEvent(lastEvent, names, true)}
+          </span>
+          <span className="lastpoint-edit">Points</span>
+        </button>
+      ) : (
       <button
         type="button"
         className="lastpoint"
@@ -191,6 +213,7 @@ export function ChartScreen({ id }: { id: string }) {
           <span className="lastpoint-text muted">Ready for the first point</span>
         )}
       </button>
+      )}
 
       <div className="strokes" aria-label="Shot that ended the last point">
         {chips.length > 0 && last && (
@@ -278,6 +301,12 @@ export function ChartScreen({ id }: { id: string }) {
           </Link>
           {!over && !ended && (
             <>
+              <button type="button" className="btn" onClick={() => setMenu('server')}>
+                Change server…
+              </button>
+              <button type="button" className="btn" onClick={() => setMenu('award')}>
+                Award a game…
+              </button>
               <button
                 type="button"
                 className="btn"
@@ -292,6 +321,56 @@ export function ChartScreen({ id }: { id: string }) {
               </button>
             </>
           )}
+        </Sheet>
+      )}
+
+      {menu === 'server' && server && (
+        <Sheet title="Who is serving this game?" onClose={() => setMenu('none')}>
+          <p className="muted">
+            Fixes the server from the start of this game, including points already charted in it. Earlier games stay as
+            they were, and the rotation carries on from here.
+          </p>
+          {SIDES.map((side) => (
+            <button
+              key={side}
+              type="button"
+              className={side === server ? 'btn btn-primary' : 'btn'}
+              aria-pressed={side === server}
+              onClick={() => {
+                if (apply((m) => setServer(m, side))) {
+                  setToast(`${names[side]} serving`);
+                  setMenu('none');
+                }
+              }}
+            >
+              {names[side]}
+            </button>
+          ))}
+        </Sheet>
+      )}
+
+      {menu === 'award' && (
+        <Sheet title="Award a game" closeLabel="Done" onClose={() => setMenu('none')}>
+          <p className="muted">
+            For games you missed: tap once per game. Points already charted in the current game stay in the stats; the
+            awarded game itself doesn&apos;t count in hold or break %.
+          </p>
+          <p className="award-score">
+            {over ? resultLine(match, r, names) : `${scoreLine(state, 'player') || '0-0'} (${names.player} first) · ${names[server!]} serving next`}
+          </p>
+          {SIDES.map((side) => (
+            <button
+              key={side}
+              type="button"
+              className="btn"
+              disabled={over || ended}
+              onClick={() => {
+                if (apply((m) => awardCurrentGame(m, side))) setToast(`Game awarded to ${names[side]}`);
+              }}
+            >
+              Game to {names[side]}
+            </button>
+          ))}
         </Sheet>
       )}
 

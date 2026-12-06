@@ -16,7 +16,7 @@ import {
   undo,
   type PointInput,
 } from '../domain/log';
-import { createMatch, matchOutcome } from '../domain/match';
+import { createMatch, matchOutcome, pointsOf } from '../domain/match';
 import { newPlayer } from '../domain/players';
 import { replay } from '../domain/replay';
 import { pointScoreLabel, serverOf, setScoreLine } from '../domain/scoring';
@@ -239,7 +239,7 @@ export function DebugApp() {
           </option>
           {matches?.map((m) => (
             <option key={m.id} value={m.id}>
-              {m.date} · {m.eventName} · {m.points.length} pts · {m.status}
+              {m.date} · {m.eventName} · {pointsOf(m).length} pts · {m.status}
             </option>
           ))}
         </select>

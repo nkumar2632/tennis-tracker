@@ -83,10 +83,10 @@ describe('scoreLine and resultLine', () => {
 describe('gameHeading', () => {
   it('numbers games within the set and names tiebreaks', () => {
     const r = replay(play(newMatch(FORMAT_PRESETS.twoSetsMatchTiebreak), 'gp go '.repeat(6) + 'p*7 gp go*6 p'));
-    expect(gameHeading(r.games[0]!, r, names)).toBe('Set 1 · Game 1 · Sam serving');
-    expect(gameHeading(r.games[1]!, r, names)).toBe('Set 1 · Game 2 · Lee serving');
-    expect(gameHeading(r.games[12]!, r, names)).toBe('Set 1 · Tiebreak');
-    expect(gameHeading(r.games[13]!, r, names)).toBe('Set 2 · Game 1 · Lee serving');
-    expect(gameHeading(r.games.at(-1)!, r, names)).toBe('Match tiebreak');
+    expect(gameHeading(r.games[0]!, names)).toBe('Set 1 · Game 1 · Sam serving');
+    expect(gameHeading(r.games[1]!, names)).toBe('Set 1 · Game 2 · Lee serving');
+    expect(gameHeading(r.games[12]!, names)).toBe('Set 1 · Tiebreak');
+    expect(gameHeading(r.games[13]!, names)).toBe('Set 2 · Game 1 · Lee serving');
+    expect(gameHeading(r.games.at(-1)!, names)).toBe('Match tiebreak');
   });
 });

@@ -11,6 +11,7 @@ two ever disagree; update this file when a decision changes.
 - [x] **Phase 4:** season view, trends, head-to-head
 - [x] **Phase 5:** several players (added at the owner's request after Phase 4)
 - [x] **Phase 6:** return sides, a fixed shot row, sending a match to another phone (owner's requests after using the app)
+- [x] **Phase 7:** change the server and award missed games mid-match
 
 Stop at the end of each phase so the owner can test on their iPhone.
 
@@ -35,6 +36,7 @@ Stop at the end of each phase so the owner can test on their iPhone.
 | Layout | The player being charted is always on the left and listed first; light high-contrast theme. |
 | Logged-point feedback (Phase 1 testing) | Every tap that logs a point shows "✓ Point N · Sam: forehand winner" (flashes), the score pops, and the tapped button flashes. Undo shows what it undid. The stroke question sits in its own fixed row so nothing moves between taps. |
 | Second serve (Phase 1 testing) | After Fault, a yellow "2ND SERVE" banner shows and Fault becomes Double fault. A second serve that goes in needs no extra tap: just log how the point ended. |
+| Corrections mid-match (Phase 7) | The log holds two kinds of correction besides points, in order with them. **Change server** (••• → Change server…): "X serves this game"; it goes in at the start of the current game (or tiebreak), so points already charted in it are re-scored with the right server, earlier games are untouched, and the rotation continues from there; a second change for the same game replaces the first. **Award a game** (••• → Award a game…): the current game goes to one side without (the rest of) its points; a pending fault is dropped; an awarded tiebreak has no tiebreak score. Awarded games count in the score but not in game stats (hold %, break %, consolidation, break-back); points charted before the award still count. Both appear in the timeline, are undone by Undo (a server change too, though it sits earlier in the log), and can be removed from the timeline. Match info says how many games were awarded without charting. |
 | Return sides (Phase 6) | A missed return is recorded with its side: **FH return** / **BH return** (they replace the single Return tag; old matches keep "return", side not recorded). After **Unreturned** the app asks which side the receiver missed the return on; on the receiver's own winner or error the return sides are offered with the other shots. Only the receiver can hit a return. Stats add **missed returns by side** per player (unreturned serves faced plus return errors tagged FH/BH return), on the Stats tab, the PDF and the Excel Stats sheet. |
 | Shot row (Phase 6) | Always the same seven buttons in the same places, four to a row: Forehand, Backhand, Volley, Overhead / Drop shot, FH return, BH return. Buttons that don't apply are greyed out, never removed or reordered, so nothing moves between points. The point editor uses the same row. |
 | Sending a match (Phase 6) | Report tab → **Share match file**: a JSON file in the backup format marked as a match (the match and its player). Settings → **Add matches from a file** adds a match file or a whole backup without replacing anything: players are matched by id, then by name (case and spacing ignored), else added after this phone's players; a match already here (same id) is only replaced by a newer version (later last-changed time). Restore refuses a match file. iOS can't open the file straight into a home-screen app, so it is saved to Files first. |
@@ -145,6 +147,12 @@ tests in `src/ui/screens/Players.test.tsx`; upgrade tests in `src/storage/repo.t
 fixed shot row (`StrokeButtons`), and match files (`makeMatchFile`, `planMerge` in
 `src/domain/merge.ts`, `addData`). No database version change: the new strokes are new values of an
 existing field, and match files use backup version 2.
+
+**Phase 7 (done):** corrections in the log (`LogEvent`: `game_awarded`, `server_changed`; match
+schema 3), replay of them (`awardGame`, `changeServer` in `scoring.ts`), `awardCurrentGame` and
+`setServer` in `log.ts`, the Change server and Award a game sheets, and corrections in the timeline
+and Excel. Tests in `src/domain/corrections.test.ts`, and the property tests now mix corrections
+into random matches.
 
 ## iOS notes
 

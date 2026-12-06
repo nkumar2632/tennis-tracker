@@ -14,7 +14,7 @@ import {
   suspendMatch,
   undo,
 } from './log';
-import { matchOutcome } from './match';
+import { matchOutcome, pointsOf } from './match';
 import { replay } from './replay';
 import { pointScoreLabel, serverOf, setScoreLine } from './scoring';
 import { newMatch, play } from './test-helpers';
@@ -43,7 +43,7 @@ describe('logging points', () => {
 
   it('credits serve endings to the server, whatever endedBy says', () => {
     const m = appendPoint(newMatch(), { ending: 'ace', endedBy: 'opponent' });
-    expect(m.points[0]?.endedBy).toBe('player');
+    expect(pointsOf(m)[0]?.endedBy).toBe('player');
   });
 
   it('rejects impossible input', () => {
@@ -125,7 +125,7 @@ describe('editing past points', () => {
     // 40-15 → opponent wins 4 more points: 40-30, deuce, 40-AD, game opponent. Still game 1.
     expect(score(m).games).toEqual({ player: 0, opponent: 1 });
     // Points 5-8 are now in the player's service game.
-    expect(m.points.slice(4).map((p) => p.server)).toEqual(['player', 'player', 'player', 'player']);
+    expect(pointsOf(m).slice(4).map((p) => p.server)).toEqual(['player', 'player', 'player', 'player']);
   });
 
   it('moves serve endings to the re-derived server', () => {
@@ -157,7 +157,7 @@ describe('editing past points', () => {
     let m = play(newMatch(), 'pW');
     const id = m.points[0]!.id;
     m = setStroke(m, id, 'volley');
-    expect(m.points[0]?.stroke).toBe('volley');
+    expect(pointsOf(m)[0]?.stroke).toBe('volley');
     m = setStroke(m, id, undefined);
     expect(m.points[0]).not.toHaveProperty('stroke');
     expect(() => setStroke(play(newMatch(), 'A'), 'pt-missing', 'volley')).toThrow(MatchLogError);
@@ -171,10 +171,10 @@ describe('editing past points', () => {
   it('records only the side of the missed return on an unreturned serve', () => {
     const m = play(newMatch(), 'S');
     const id = m.points[0]!.id;
-    expect(setStroke(m, id, 'backhand_return').points[0]?.stroke).toBe('backhand_return');
+    expect(pointsOf(setStroke(m, id, 'backhand_return'))[0]?.stroke).toBe('backhand_return');
     expect(() => setStroke(m, id, 'forehand')).toThrow(MatchLogError);
     expect(() => setStroke(m, id, 'return')).toThrow(MatchLogError);
-    expect(appendPoint(newMatch(), { ending: 'unreturned', stroke: 'forehand_return' }).points[0]?.stroke).toBe('forehand_return');
+    expect(pointsOf(appendPoint(newMatch(), { ending: 'unreturned', stroke: 'forehand_return' }))[0]?.stroke).toBe('forehand_return');
   });
 
   it("refuses a return as the server's own shot", () => {
@@ -182,7 +182,7 @@ describe('editing past points', () => {
     expect(() => appendPoint(newMatch(), { ending: 'winner', endedBy: 'player', stroke: 'forehand_return' })).toThrow(MatchLogError);
     const m = play(newMatch(), 'pW oW');
     expect(() => setStroke(m, m.points[0]!.id, 'backhand_return')).toThrow(MatchLogError);
-    expect(setStroke(m, m.points[1]!.id, 'backhand_return').points[1]?.stroke).toBe('backhand_return');
+    expect(pointsOf(setStroke(m, m.points[1]!.id, 'backhand_return'))[1]?.stroke).toBe('backhand_return');
   });
 
   it('clears a stroke when an edit changes the point to a serve ending', () => {

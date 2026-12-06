@@ -5,14 +5,15 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { FORMAT_PRESETS, isFinishedSetScore, setsToWin } from './format';
-import { appendPoint, deletePoint, editPoint, insertPoint, recordFault, replaceLog, undo, type PointEdit } from './log';
-import { replay } from './replay';
+import { appendPoint, awardCurrentGame, deletePoint, editPoint, insertPoint, recordFault, replaceLog, setServer, undo, type PointEdit } from './log';
+import { pointsOf } from './match';
+import { replay, type GameItem, type GameSummary } from './replay';
 import { serverOf, setsWon, type ScoreState } from './scoring';
 import { simulateMatch } from './simulate';
 import { computeStats, chartedSetNumbers } from './stats';
 import { newMatch } from './test-helpers';
-import type { Ending, Match, MatchFormat, Point } from './types';
-import { RETURN_STROKES, STROKES, isReturnStroke, isServeEnding, otherSide } from './types';
+import type { Ending, LogEntry, Match, MatchFormat, Side } from './types';
+import { RETURN_STROKES, STROKES, isPoint, isReturnStroke, isServeEnding, otherSide } from './types';
 
 const ENDINGS: Ending[] = ['ace', 'unreturned', 'double_fault', 'winner', 'forced_error', 'unforced_error'];
 
@@ -38,30 +39,45 @@ const editArb: fc.Arbitrary<PointEdit> = fc
     return edit;
   });
 
-/** A normalized match: random points, cut off where the match ends. */
+type EventInput = { kind: 'game_awarded' | 'server_changed'; side: Side };
+const eventArb: fc.Arbitrary<EventInput> = fc.record({
+  kind: fc.constantFrom('game_awarded' as const, 'server_changed' as const),
+  side: fc.constantFrom('player' as const, 'opponent' as const),
+});
+// Mostly points, with the odd correction (an awarded game or a change of server).
+const entryArb = fc.oneof({ weight: 15, arbitrary: editArb }, { weight: 1, arbitrary: eventArb });
+
+/** A normalized match: random points (and corrections), cut off where the match ends. */
 const matchArb: fc.Arbitrary<Match> = fc
   .record({
     format: formatArb,
     firstServer: fc.constantFrom('player' as const, 'opponent' as const),
     // Mix short logs with full-length matches (fast-check's default arrays are only a few items long).
-    edits: fc.oneof(
-      fc.array(editArb, { maxLength: 40 }),
-      fc.array(editArb, { minLength: 150, maxLength: 400, size: 'max' }),
+    entries: fc.oneof(
+      fc.array(entryArb, { maxLength: 40 }),
+      fc.array(entryArb, { minLength: 150, maxLength: 400, size: 'max' }),
     ),
   })
-  .map(({ format, firstServer, edits }) => {
+  .map(({ format, firstServer, entries }) => {
     const base = newMatch(format, { firstServer });
-    const points: Point[] = edits.map((e, i) => ({
-      id: `p${i}`,
-      server: 'player',
-      serve: e.serve,
-      ending: e.ending,
-      endedBy: e.endedBy ?? 'player',
-      ...(e.stroke ? { stroke: e.stroke } : {}),
-      loggedAt: i,
-    }));
-    const usable = replay({ ...base, points }).points.length;
-    return replaceLog(base, points.slice(0, usable), 0);
+    const log: LogEntry[] = entries.map((e, i): LogEntry => {
+      if ('kind' in e) {
+        return e.kind === 'game_awarded'
+          ? { id: `e${i}`, kind: 'game_awarded', winner: e.side, loggedAt: i }
+          : { id: `e${i}`, kind: 'server_changed', server: e.side, loggedAt: i };
+      }
+      return {
+        id: `p${i}`,
+        server: 'player',
+        serve: e.serve,
+        ending: e.ending,
+        endedBy: e.endedBy ?? 'player',
+        ...(e.stroke ? { stroke: e.stroke } : {}),
+        loggedAt: i,
+      };
+    });
+    const r = replay({ ...base, points: log });
+    return replaceLog(base, log.slice(0, log.length - r.pointsAfterMatchEnd), 0);
   });
 
 function assertLegal(format: MatchFormat, s: ScoreState): void {
@@ -96,6 +112,7 @@ describe('scoring invariants', () => {
       fc.property(matchArb, (m) => {
         const r = replay(m);
         for (const rp of r.points) assertLegal(m.format, rp.after);
+        for (const re of r.events) assertLegal(m.format, re.after);
       }),
     );
   });
@@ -104,8 +121,25 @@ describe('scoring invariants', () => {
     fc.assert(
       fc.property(matchArb, (m) => {
         const r = replay(m);
+        const eventOf = (it: GameItem) => (it.kind === 'event' ? r.events[it.index]!.event : null);
+        // A server change before a game's first point sets that game's server.
+        const changedAtStart = (game: GameSummary) => {
+          let server: Side | undefined;
+          for (const it of game.items) {
+            if (it.kind === 'point') break;
+            const ev = eventOf(it);
+            if (ev?.kind === 'server_changed') server = ev.server;
+          }
+          return server;
+        };
+        // A change after the game's first point re-routes the rest of that game (tested separately).
+        const changedMidGame = (game: GameSummary) =>
+          game.items.some((it, k) => eventOf(it)?.kind === 'server_changed' && game.items.slice(0, k).some((x) => x.kind === 'point'));
         r.games.forEach((game, i) => {
-          if (i > 0) expect(game.server).toBe(otherSide(r.games[i - 1]!.server));
+          const set = changedAtStart(game);
+          if (set) expect(game.server).toBe(set);
+          else if (i > 0 && !changedMidGame(r.games[i - 1]!)) expect(game.server).toBe(otherSide(r.games[i - 1]!.server));
+          if (changedMidGame(game)) return;
           game.pointIndices.forEach((pi, k) => {
             const { server, before } = r.points[pi]!;
             const last = m.format.tiebreakPoints - 1;
@@ -125,13 +159,24 @@ describe('scoring invariants', () => {
     fc.assert(
       fc.property(matchArb, (m) => {
         const r = replay(m);
-        m.points.forEach((p, i) => expect(p.server).toBe(r.points[i]!.server));
+        pointsOf(m).forEach((p, i) => expect(p.server).toBe(r.points[i]!.server));
       }),
     );
   });
 });
 
 describe('log operation invariants', () => {
+  it('undo exactly reverses awarding a game or changing the server', () => {
+    fc.assert(
+      fc.property(matchArb, eventArb, (m, e) => {
+        fc.pre(replay(m).final.winner === null);
+        const after = e.kind === 'game_awarded' ? awardCurrentGame(m, e.side, 10_000, 'new') : setServer(m, e.side, 10_000, 'new');
+        fc.pre(after.points.length === m.points.length + 1); // a server change can be a no-op
+        expect(undo(after, 10_001).points).toEqual(m.points);
+      }),
+    );
+  });
+
   it('undo exactly reverses logging a point', () => {
     fc.assert(
       fc.property(matchArb, editArb, (m, edit) => {
@@ -140,8 +185,8 @@ describe('log operation invariants', () => {
         // Only the receiver hits a return.
         const { stroke, ...rest } = edit;
         const serverHitReturn = !isServeEnding(edit.ending) && isReturnStroke(stroke) && edit.endedBy === serverOf(replay(before).final);
-        const after = appendPoint(before, serverHitReturn || !stroke ? rest : edit, 2, 'new');
-        const undone = undo(after, 3);
+        const after = appendPoint(before, serverHitReturn || !stroke ? rest : edit, 10_000, 'new');
+        const undone = undo(after, 10_001);
         expect(undone.points).toEqual(before.points);
         expect(undone.pendingFault).toBe(before.pendingFault);
         expect(undone.status).toBe(before.status);
@@ -152,8 +197,9 @@ describe('log operation invariants', () => {
   it('editing a point to its own values changes nothing', () => {
     fc.assert(
       fc.property(matchArb, fc.nat(), (m, n) => {
-        fc.pre(m.points.length > 0);
-        const p = m.points[n % m.points.length]!;
+        const points = pointsOf(m);
+        fc.pre(points.length > 0);
+        const p = points[n % points.length]!;
         const edit: PointEdit = { serve: p.serve, ending: p.ending, endedBy: p.endedBy };
         if (p.stroke) edit.stroke = p.stroke;
         expect(editPoint(m, p.id, edit, 9).points).toEqual(m.points);
@@ -167,6 +213,7 @@ describe('log operation invariants', () => {
         fc.pre(m.points.length > 1);
         const i = n % (m.points.length - 1);
         const p = m.points[i]!;
+        fc.pre(isPoint(p));
         const next = m.points[i + 1]!;
         let removed: Match;
         try {

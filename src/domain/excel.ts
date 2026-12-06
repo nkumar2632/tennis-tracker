@@ -1,6 +1,6 @@
 /** The Excel export as plain rows: a point-by-point sheet and a stats sheet (match and each set). */
-import { ENDING_LABELS, STROKE_LABELS, gameNumberInSet, scoreLine } from './labels';
-import type { Replay } from './replay';
+import { ENDING_LABELS, STROKE_LABELS, describeEvent, gameNumberInSet, scoreLine } from './labels';
+import type { GameSummary, Replay, ReplayedEvent, ReplayedPoint } from './replay';
 import type { Report } from './report';
 import { pointScoreLabel } from './scoring';
 import { missedReturnsTable, statTables, strokeTable } from './statRows';
@@ -35,13 +35,33 @@ export function pointsSheet(r: Replay, names: BySide<string>): XSheet {
     'Break point',
     'Pressure point',
   ].map(bold);
-  const rows: XCell[][] = r.points.map((rp) => {
-    const game = r.games[rp.gameNumber - 1]!;
-    const gameLabel = game.kind === 'match_tiebreak' ? 'Match tiebreak' : game.kind === 'tiebreak' ? 'Tiebreak' : gameNumberInSet(game, r);
+  const gameLabel = (game: GameSummary) =>
+    game.kind === 'match_tiebreak' ? 'Match tiebreak' : game.kind === 'tiebreak' ? 'Tiebreak' : gameNumberInSet(game);
+  // Corrections (an awarded game, a server change) get a row in sequence, with no point number.
+  const eventRow = (re: ReplayedEvent, game: GameSummary): XCell[] => [
+    null,
+    game.setNumber,
+    gameLabel(game),
+    null,
+    null,
+    null,
+    describeEvent(re.event, names),
+    null,
+    null,
+    null,
+    scoreLine(re.after, 'player'),
+    null,
+    null,
+    null,
+  ];
+  const rows: XCell[][] = r.games.flatMap((game) =>
+    game.items.map((item) => (item.kind === 'event' ? eventRow(r.events[item.index]!, game) : pointRow(r.points[item.index]!, game))),
+  );
+  function pointRow(rp: ReplayedPoint, game: GameSummary): XCell[] {
     return [
       rp.index + 1,
       rp.setNumber,
-      gameLabel,
+      gameLabel(game),
       names[rp.server],
       rp.point.serve === 1 ? '1st' : '2nd',
       pointScoreLabel(rp.before, rp.server),
@@ -56,7 +76,7 @@ export function pointsSheet(r: Replay, names: BySide<string>): XSheet {
       rp.isBreakPoint ? 'Yes' : null,
       rp.isPressure ? 'Yes' : null,
     ];
-  });
+  }
   return { name: 'Points', rows: [header, ...rows], widths: [5, 5, 14, 14, 6, 12, 16, 14, 10, 14, 16, 12, 8, 9] };
 }
 
