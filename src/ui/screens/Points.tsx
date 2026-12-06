@@ -13,7 +13,7 @@ import { namesFor, useMatchEditor, usePlayers } from '../hooks';
 import { Timeline } from '../match/Timeline';
 
 export function PointsScreen({ id }: { id: string }) {
-  const { match } = useMatchEditor(id);
+  const { match, apply, error } = useMatchEditor(id);
   const players = usePlayers();
   if (!match) return <div className="screen">{match === null && <p>That match no longer exists.</p>}</div>;
   const names = namesFor(players, match);
@@ -26,7 +26,14 @@ export function PointsScreen({ id }: { id: string }) {
         title={`Points (${r.points.length})`}
       />
       <p className="muted">Newest first. Tap a point to change it, delete it, or insert a missed point before it.</p>
-      <Timeline r={r} names={names} editBase={`/match/${id}/points`} newestFirst />
+      <ErrorBox message={error} />
+      <Timeline
+        r={r}
+        names={names}
+        editBase={`/match/${id}/points`}
+        newestFirst
+        onRemoveEvent={(eventId) => apply((m) => deletePoint(m, eventId))}
+      />
     </div>
   );
 }
@@ -67,8 +74,7 @@ export function PointEditorScreen({
   const names = namesFor(players, match);
   const r = replay(match);
   const targetId = pointId ?? beforeId;
-  const index = match.points.findIndex((p) => p.id === targetId);
-  const rp = r.points[index];
+  const rp = r.points.find((p) => p.point.id === targetId);
   if (!rp) {
     return (
       <div className="screen">
@@ -112,11 +118,11 @@ export function PointEditorScreen({
       <TopBar
         back={`/match/${id}/${list}`}
         backLabel={list === 'points' ? 'Points' : 'Timeline'}
-        title={inserting ? 'Insert missed point' : `Point ${index + 1}`}
+        title={inserting ? 'Insert missed point' : `Point ${rp.index + 1}`}
       />
       <p className="muted">
-        {gameHeading(r.games[rp.gameNumber - 1]!, r, names)} · score before: {pointScoreLabel(rp.before, server)}
-        {inserting && ` · goes before point ${index + 1}`}
+        {gameHeading(r.games[rp.gameNumber - 1]!, names)} · score before: {pointScoreLabel(rp.before, server)}
+        {inserting && ` · goes before point ${rp.index + 1}`}
       </p>
 
       <div className="field">
@@ -194,7 +200,7 @@ export function PointEditorScreen({
             </Link>
             {confirmDelete ? (
               <button type="button" className="btn btn-danger" onClick={() => apply((m) => deletePoint(m, pointId!)) && done()}>
-                Tap again to delete point {index + 1}
+                Tap again to delete point {rp.index + 1}
               </button>
             ) : (
               <button type="button" className="btn btn-danger-outline" onClick={() => setConfirmDelete(true)}>

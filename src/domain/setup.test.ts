@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FORMAT_PRESETS } from './format';
 import { MatchLogError } from './log';
-import { setupOf, updateSetup, validateSetup } from './match';
+import { pointsOf, setupOf, updateSetup, validateSetup } from './match';
 import { findOpponent, opponentKey, pastOpponents } from './opponents';
 import { replay } from './replay';
 import { newMatch, play } from './test-helpers';
@@ -26,7 +26,7 @@ describe('updateSetup', () => {
     const noAd = updateSetup(m, { ...setupOf(m), format: { ...m.format, noAd: true } });
     expect(replay(noAd).final.games).toEqual({ player: 0, opponent: 1 }); // deciding point won by opponent
     const swapped = updateSetup(m, { ...setupOf(m), firstServer: 'opponent' });
-    expect(swapped.points.every((p) => p.server === 'opponent')).toBe(true);
+    expect(pointsOf(swapped).every((p) => p.server === 'opponent')).toBe(true);
   });
 
   it('refuses a format change that would end the match before the last point', () => {

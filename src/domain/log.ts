@@ -3,10 +3,10 @@
  * and re-derives everything downstream, so undo and edits "just work".
  */
 import { newId } from './ids';
-import { replay, type Replay } from './replay';
+import { currentGameStart, replay, type Replay } from './replay';
 import { serverOf } from './scoring';
-import type { Ending, Match, MatchStatus, Point, Side, Stroke } from './types';
-import { RETURN_STROKES, isReturnStroke, isServeEnding } from './types';
+import type { Ending, LogEntry, LogEvent, Match, MatchStatus, Point, Side, Stroke } from './types';
+import { RETURN_STROKES, isPoint, isReturnStroke, isServeEnding } from './types';
 
 export class MatchLogError extends Error {}
 
@@ -73,19 +73,21 @@ function statusAfter(prev: MatchStatus, matchWon: boolean): MatchStatus {
  * Replace the log: re-derive each point's server (and endedBy for serve endings), reject logs that
  * continue past the end of the match, and update status.
  */
-export function replaceLog(match: Match, points: Point[], now = Date.now()): Match {
-  return withPoints(match, points, now);
+export function replaceLog(match: Match, log: LogEntry[], now = Date.now()): Match {
+  return withPoints(match, log, now);
 }
 
-function withPoints(match: Match, points: Point[], now: number, pendingFault = match.pendingFault): Match {
-  const r = replay({ ...match, points });
+function withPoints(match: Match, log: LogEntry[], now: number, pendingFault = match.pendingFault): Match {
+  const r = replay({ ...match, points: log });
   if (r.pointsAfterMatchEnd > 0) {
     throw new MatchLogError(
       'That change would end the match before the last logged point. Delete the later points first.',
     );
   }
-  const normalized = points.map((p, i) => {
-    const server = r.points[i]!.server;
+  const replayedAt = new Map(r.points.map((rp) => [rp.logIndex, rp]));
+  const normalized = log.map((p, i): LogEntry => {
+    if (!isPoint(p)) return p;
+    const server = replayedAt.get(i)!.server;
     const endedBy = isServeEnding(p.ending) ? server : p.endedBy;
     return p.server === server && p.endedBy === endedBy ? p : { ...p, server, endedBy };
   });
@@ -130,29 +132,51 @@ export function appendPoint(match: Match, input: PointInput, now = Date.now(), i
 
 /**
  * Step back one tap. A pending fault is cleared first. Undoing a second-serve point (including a
- * double fault) returns to "second serve", because the fault itself really happened.
+ * double fault) returns to "second serve", because the fault itself really happened. A correction
+ * (awarded game, server change) is undone like a point.
  */
 export function undo(match: Match, now = Date.now()): Match {
   if (match.pendingFault) return { ...match, pendingFault: false, updatedAt: now };
-  const last = match.points.at(-1);
-  if (!last) return match;
-  return withPoints(match, match.points.slice(0, -1), now, last.serve === 2);
+  const index = lastActionIndex(match);
+  if (index < 0) return match;
+  const last = match.points[index]!;
+  const rest = match.points.filter((_, i) => i !== index);
+  return withPoints(match, rest, now, isPoint(last) && last.serve === 2);
+}
+
+/**
+ * The log entry from the most recent tap: the last entry, unless a server change (which goes in at
+ * the start of the current game) was made after it.
+ */
+export function lastActionIndex(match: Match): number {
+  const log = match.points;
+  let index = log.length - 1;
+  log.forEach((e, i) => {
+    if (!isPoint(e) && e.kind === 'server_changed' && e.loggedAt > log[index]!.loggedAt) index = i;
+  });
+  return index;
 }
 
 export function canUndo(match: Match): boolean {
   return match.pendingFault || match.points.length > 0;
 }
 
-function indexOfPoint(match: Match, pointId: string): number {
-  const index = match.points.findIndex((p) => p.id === pointId);
+function indexOfEntry(match: Match, id: string): number {
+  const index = match.points.findIndex((p) => p.id === id);
   if (index < 0) throw new MatchLogError('That point no longer exists.');
   return index;
 }
 
+function pointAt(match: Match, pointId: string): { index: number; point: Point } {
+  const index = indexOfEntry(match, pointId);
+  const point = match.points[index]!;
+  if (!isPoint(point)) throw new MatchLogError("That's a correction, not a point.");
+  return { index, point };
+}
+
 /** Set or clear the optional stroke on a logged point. */
 export function setStroke(match: Match, pointId: string, stroke: Stroke | undefined, now = Date.now()): Match {
-  const index = indexOfPoint(match, pointId);
-  const point = match.points[index]!;
+  const { index, point } = pointAt(match, pointId);
   checkStroke(point.ending, stroke);
   checkReturnHitter(point.ending, stroke, point.endedBy, point.server);
   const updated: Point = { ...point };
@@ -166,20 +190,20 @@ export function setStroke(match: Match, pointId: string, stroke: Stroke | undefi
 /** Change any past point. Later points are re-scored (and their servers re-derived). */
 export function editPoint(match: Match, pointId: string, edit: PointEdit, now = Date.now()): Match {
   validateInput(edit);
-  const index = indexOfPoint(match, pointId);
-  const old = match.points[index]!;
+  const { index, point: old } = pointAt(match, pointId);
   const points = match.points.slice();
   points[index] = makePoint(edit, old.server, old.id, old.loggedAt);
   return withPoints(match, points, now);
 }
 
-export function deletePoint(match: Match, pointId: string, now = Date.now()): Match {
-  const index = indexOfPoint(match, pointId);
+/** Delete a point, or a correction (awarded game, server change). Later points are re-scored. */
+export function deletePoint(match: Match, entryId: string, now = Date.now()): Match {
+  const index = indexOfEntry(match, entryId);
   const points = match.points.filter((_, i) => i !== index);
   return withPoints(match, points, now);
 }
 
-/** Insert a missed point before the given point (or at the end when `beforePointId` is null). */
+/** Insert a missed point before the given log entry (or at the end when `beforePointId` is null). */
 export function insertPoint(
   match: Match,
   beforePointId: string | null,
@@ -188,12 +212,39 @@ export function insertPoint(
   id = newId(),
 ): Match {
   validateInput(edit);
-  const index = beforePointId === null ? match.points.length : indexOfPoint(match, beforePointId);
+  const index = beforePointId === null ? match.points.length : indexOfEntry(match, beforePointId);
   const neighbor = match.points[index] ?? match.points[index - 1];
   // Placeholder server: withPoints re-derives it.
   const point = makePoint(edit, 'player', id, neighbor?.loggedAt ?? now);
   const points = [...match.points.slice(0, index), point, ...match.points.slice(index)];
   return withPoints(match, points, now);
+}
+
+/**
+ * Give the current game to `winner` without charting (the rest of) it, e.g. a game that was missed.
+ * Points already charted in it stay in the stats. A pending fault is dropped with the game.
+ */
+export function awardCurrentGame(match: Match, winner: Side, now = Date.now(), id = newId()): Match {
+  assertCanLog(match, replay(match));
+  const event: LogEvent = { id, kind: 'game_awarded', winner, loggedAt: now };
+  const next = withPoints(match, [...match.points, event], now, false);
+  return next.status === 'suspended' ? { ...next, status: 'in_progress' } : next;
+}
+
+/**
+ * `server` serves the current game: the change goes in at the start of this game, so points already
+ * charted in it are re-scored with the right server, and the rotation continues from there. Earlier
+ * games stay as they were. Replaces any earlier change for this game.
+ */
+export function setServer(match: Match, server: Side, now = Date.now(), id = newId()): Match {
+  const r = replay(match);
+  assertCanLog(match, r);
+  const start = currentGameStart(r, match.points.length);
+  const kept = match.points.filter((e, i) => i < start || isPoint(e) || e.kind !== 'server_changed');
+  const atStart = replay({ ...match, points: kept.slice(0, start) }).final;
+  if (serverOf(atStart) === server) return withPoints(match, kept, now);
+  const event: LogEvent = { id, kind: 'server_changed', server, loggedAt: now };
+  return withPoints(match, [...kept.slice(0, start), event, ...kept.slice(start)], now);
 }
 
 /** End a match early. Retirements count in the win/loss record; stopped matches do not. */

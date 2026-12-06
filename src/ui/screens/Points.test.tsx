@@ -3,6 +3,8 @@ import 'fake-indexeddb/auto';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FORMAT_PRESETS } from '../../domain/format';
+import { awardCurrentGame } from '../../domain/log';
+import { pointsOf } from '../../domain/match';
 import { newMatch, play } from '../../domain/test-helpers';
 import { db } from '../../storage/db';
 import { getMatch } from '../../storage/repo';
@@ -99,7 +101,7 @@ describe('point editor', () => {
     tap('Lee unforced error');
     tap('Insert point');
     await waitFor(() => expect(view.path()).toBe('/match/m1/points'));
-    await waitFor(async () => expect((await stored()).points.map((p) => p.ending)).toEqual(['winner', 'unforced_error', 'winner']));
+    await waitFor(async () => expect(pointsOf(await stored()).map((p) => p.ending)).toEqual(['winner', 'unforced_error', 'winner']));
   });
 
   it('deletes a point after a second tap', async () => {
@@ -123,3 +125,18 @@ describe('point editor', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('end the match before the last logged point');
   });
 });
+
+describe('corrections in the points list', () => {
+  it('shows an awarded game in sequence and removes it after a second tap', async () => {
+    const m = play(awardCurrentGame(play(base, 'gp'), 'opponent', 5_000, 'award-1'), 'p');
+    await seed(m);
+    renderAt('/match/m1/points');
+    expect(await screen.findByText('Game awarded to Lee (not charted)')).toBeTruthy();
+    expect(screen.getByText(/Set 1 · Game 2 · Lee serving/).closest('h3')!.textContent).toContain('· awarded to Lee · 1-1');
+    tap('Remove');
+    tap('Tap again to remove');
+    await waitFor(async () => expect((await stored()).points.some((e) => e.id === 'award-1')).toBe(false));
+    expect(await screen.findByText(/Points \(5\)/)).toBeTruthy();
+  });
+});
+

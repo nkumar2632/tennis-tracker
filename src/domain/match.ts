@@ -2,11 +2,11 @@ import { validateFormat, validateStartingScore } from './format';
 import { newId } from './ids';
 import { replaceLog } from './log';
 import { replay, type Replay } from './replay';
-import type { Match, MatchStatus, Side } from './types';
-import { otherSide } from './types';
+import type { Match, MatchStatus, Point, Side } from './types';
+import { isPoint, otherSide } from './types';
 
-/** 2: matches belong to a player (`playerId`). */
-export const SCHEMA_VERSION = 2;
+/** 2: matches belong to a player (`playerId`). 3: the log can hold corrections (awarded games, server changes). */
+export const SCHEMA_VERSION = 3;
 
 export type MatchSetup = Omit<
   Match,
@@ -74,4 +74,9 @@ export function matchOutcome(match: Match, r: Replay = replay(match)): MatchOutc
 
 export function isResumable(match: Match): boolean {
   return match.status === 'in_progress' || match.status === 'suspended';
+}
+
+/** The match's points, without the corrections (awarded games, server changes) in its log. */
+export function pointsOf(match: Pick<Match, 'points'>): Point[] {
+  return match.points.filter(isPoint);
 }

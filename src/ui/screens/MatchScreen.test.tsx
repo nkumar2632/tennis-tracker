@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FORMAT_PRESETS } from '../../domain/format';
+import { pointsOf } from '../../domain/match';
 import { endMatchEarly } from '../../domain/log';
 import { HAND_CHARTED, newMatch, play } from '../../domain/test-helpers';
 import type { Match } from '../../domain/types';
@@ -95,7 +96,7 @@ describe('timeline tab', () => {
     tap('Sam forced error');
     tap('Save');
     await waitFor(() => expect(view.path()).toBe('/match/m1/timeline'));
-    await waitFor(async () => expect((await getMatch(db, 'm1'))!.points[0]!.ending).toBe('forced_error'));
+    await waitFor(async () => expect(pointsOf((await getMatch(db, 'm1'))!)[0]!.ending).toBe('forced_error'));
   });
 });
 

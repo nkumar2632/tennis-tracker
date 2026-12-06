@@ -44,6 +44,13 @@ picks up the new version.
   the error came later. Stats show **missed returns by side** for each player.
 - **Undo** steps back one tap. Tap the last-point line, or **Points**, to change, delete or insert
   any point.
+- **Wrong server?** ••• → **Change server…** and pick who is serving this game. It applies from the
+  start of the current game (points already charted in it move to the right server); earlier games
+  stay as they were and the rotation carries on from there.
+- **Missed some games?** ••• → **Award a game…** and tap **Game to Sam** / **Game to Lee** once per
+  missed game, then carry on charting. Awarded games count in the score, not in the stats (points
+  you did chart in that game still count). Both corrections show in the timeline, can be undone
+  with Undo, and can be removed from the timeline.
 - The app saves after every tap and reopens the match if it's closed. ••• also has Suspend and End
   match early (retired / stopped).
 - **Back up** from Settings after matches: everything lives only on the phone.

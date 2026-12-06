@@ -1,5 +1,5 @@
 /** The season view: UTR bands, filters, win/loss record, trends and head-to-head. */
-import { matchOutcome } from './match';
+import { matchOutcome, pointsOf } from './match';
 import { opponentKey } from './opponents';
 import { replay } from './replay';
 import { isFinished, monthsBefore } from './season';
@@ -189,7 +189,7 @@ function statsOf(m: Match): MatchStats {
 
 function trendMatches(matches: readonly Match[]): Match[] {
   return matches
-    .filter((m) => isFinished(m) && m.points.length > 0)
+    .filter((m) => isFinished(m) && pointsOf(m).length > 0)
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
 }
 

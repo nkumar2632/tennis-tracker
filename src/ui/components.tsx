@@ -20,14 +20,24 @@ export function TopBar({ back, backLabel = 'Back', title, right }: { back?: stri
 }
 
 /** A panel that slides up from the bottom; tapping outside closes it. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({
+  title,
+  onClose,
+  closeLabel = 'Cancel',
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  closeLabel?: string;
+  children: ReactNode;
+}) {
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <h2 className="sheet-title">{title}</h2>
         {children}
         <button type="button" className="btn btn-plain" onClick={onClose}>
-          Cancel
+          {closeLabel}
         </button>
       </div>
     </div>

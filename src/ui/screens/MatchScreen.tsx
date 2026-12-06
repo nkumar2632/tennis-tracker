@@ -2,8 +2,8 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { resultLine } from '../../domain/labels';
-import { resumeMatch } from '../../domain/log';
-import { isResumable } from '../../domain/match';
+import { deletePoint, resumeMatch } from '../../domain/log';
+import { isResumable, pointsOf } from '../../domain/match';
 import { matchInfo } from '../../domain/report';
 import { replay } from '../../domain/replay';
 import { db } from '../../storage/db';
@@ -108,7 +108,9 @@ export function MatchScreen({ id, tab }: { id: string; tab: MatchTab }) {
       </nav>
 
       {tab === 'stats' && <StatsView r={r} names={names} />}
-      {tab === 'timeline' && <Timeline r={r} names={names} editBase={`/match/${id}/timeline`} />}
+      {tab === 'timeline' && (
+        <Timeline r={r} names={names} editBase={`/match/${id}/timeline`} onRemoveEvent={(eventId) => apply((m) => deletePoint(m, eventId))} />
+      )}
       {tab === 'report' &&
         (matches ? <ReportView match={match} r={r} names={names} allMatches={matches} /> : <p className="muted">Loading…</p>)}
 
@@ -125,7 +127,7 @@ export function MatchScreen({ id, tab }: { id: string; tab: MatchTab }) {
       {sheet === 'delete' && (
         <Sheet title="Delete this match?" onClose={() => setSheet('none')}>
           <p>
-            This deletes the match against {names.opponent} and all {match.points.length} points for good.
+            This deletes the match against {names.opponent} and all {pointsOf(match).length} points for good.
           </p>
           <button type="button" className="btn btn-danger" onClick={() => void remove()}>
             Delete match

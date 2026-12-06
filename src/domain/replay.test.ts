@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { pointsOf } from './match';
 import { replay, pointWinner } from './replay';
 import { newMatch, play } from './test-helpers';
 import type { Point } from './types';
@@ -33,14 +34,28 @@ describe('replay', () => {
 
   it('leaves an unfinished game open', () => {
     const r = replay(play(newMatch(), 'p p'));
-    expect(r.games).toEqual([
-      { number: 1, setNumber: 1, kind: 'game', server: 'player', winner: null, pointIndices: [0, 1] },
+    expect(r.games).toMatchObject([
+      {
+        number: 1,
+        setNumber: 1,
+        kind: 'game',
+        server: 'player',
+        winner: null,
+        awarded: false,
+        pointIndices: [0, 1],
+        items: [
+          { kind: 'point', index: 0 },
+          { kind: 'point', index: 1 },
+        ],
+        after: null,
+      },
     ]);
+    expect(r.games[0]!.before.games).toEqual({ player: 0, opponent: 0 });
   });
 
   it('derives the server from the rotation, ignoring a stale stored value', () => {
     const m = play(newMatch(), 'gp p');
-    const tampered: Point[] = m.points.map((p) => ({ ...p, server: 'player' }));
+    const tampered: Point[] = pointsOf(m).map((p) => ({ ...p, server: 'player' }));
     const r = replay({ ...m, points: tampered });
     expect(r.points[4]?.server).toBe('opponent');
   });

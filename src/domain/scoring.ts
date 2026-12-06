@@ -156,47 +156,85 @@ function finishSet(format: MatchFormat, state: ScoreState, winner: Side, tiebrea
 export function scorePoint(format: MatchFormat, prev: ScoreState, pointWinner: Side): PointResult {
   if (prev.winner) throw new Error('The match is already over.');
   const state = cloneState(prev);
-  const loser = otherSide(pointWinner);
   const result: PointResult = { state, gameWinner: null, setWinner: null, matchWinner: null };
   const winsGame = wouldWinGame(format, state, pointWinner);
   state.points[pointWinner] += 1;
   if (!winsGame) return result;
+  finishGame(format, state, pointWinner, result, state.tiebreak ? { ...state.points } : undefined);
+  return result;
+}
 
-  result.gameWinner = pointWinner;
+/**
+ * Give the current game (or tiebreak) to `winner` without playing it out: a game that wasn't
+ * charted. Points already played in it are dropped from the score. Pure: returns a new state.
+ */
+export function awardGame(format: MatchFormat, prev: ScoreState, winner: Side): PointResult {
+  if (prev.winner) throw new Error('The match is already over.');
+  const state = cloneState(prev);
+  const result: PointResult = { state, gameWinner: null, setWinner: null, matchWinner: null };
+  // An awarded tiebreak has no tiebreak score: it wasn't charted.
+  finishGame(format, state, winner, result, undefined);
+  return result;
+}
+
+/**
+ * `server` serves from here on: in a regular game, this game (and the rotation continues from
+ * them); in a tiebreak, the next point. Pure: returns a new state.
+ */
+export function changeServer(prev: ScoreState, server: Side): ScoreState {
+  const state = cloneState(prev);
+  if (state.tiebreak) {
+    if (serverOf(state) !== server) state.tiebreak.firstServer = otherSide(state.tiebreak.firstServer);
+  } else {
+    state.gameServer = server;
+  }
+  return state;
+}
+
+/**
+ * The game (or tiebreak) in `state` was just won by `winner`: update games, sets and servers.
+ * `tiebreakScore` is the final tiebreak score, when the game was a tiebreak that was charted.
+ */
+function finishGame(
+  format: MatchFormat,
+  state: ScoreState,
+  winner: Side,
+  result: PointResult,
+  tiebreakScore: BySide<number> | undefined,
+): void {
+  result.gameWinner = winner;
   const tb = state.tiebreak;
-  const finalPoints = { ...state.points };
   state.points = zero();
 
   if (tb) {
     state.tiebreak = null;
     // Whoever received first in the tiebreak serves the next game.
     state.gameServer = otherSide(tb.firstServer);
-    result.setWinner = pointWinner;
+    result.setWinner = winner;
     if (tb.kind === 'match') {
       state.completedSets.push({
-        games: { [pointWinner]: 1, [loser]: 0 } as BySide<number>,
-        tiebreak: finalPoints,
+        games: { [winner]: 1, [otherSide(winner)]: 0 } as BySide<number>,
+        ...(tiebreakScore ? { tiebreak: tiebreakScore } : {}),
         matchTiebreak: true,
-        winner: pointWinner,
+        winner,
         charted: true,
       });
-      state.winner = pointWinner;
+      state.winner = winner;
     } else {
-      state.games[pointWinner] += 1;
-      finishSet(format, state, pointWinner, finalPoints);
+      state.games[winner] += 1;
+      finishSet(format, state, winner, tiebreakScore);
     }
   } else {
-    state.games[pointWinner] += 1;
+    state.games[winner] += 1;
     state.gameServer = otherSide(state.gameServer);
     if (isFinishedSetScore(format, state.games)) {
-      result.setWinner = pointWinner;
-      finishSet(format, state, pointWinner);
+      result.setWinner = winner;
+      finishSet(format, state, winner);
     } else if (state.games.player === format.tiebreakAt && state.games.opponent === format.tiebreakAt) {
       state.tiebreak = setTiebreak(format, state.gameServer);
     }
   }
   result.matchWinner = state.winner;
-  return result;
 }
 
 /**
@@ -236,7 +274,7 @@ export function pointScoreLabel(state: ScoreState, first: Side): string {
 export function setScoreLine(state: ScoreState, first: Side): string {
   const second = otherSide(first);
   const parts = state.completedSets.map((set) => {
-    if (set.matchTiebreak && set.tiebreak) return `[${set.tiebreak[first]}-${set.tiebreak[second]}]`;
+    if (set.matchTiebreak) return set.tiebreak ? `[${set.tiebreak[first]}-${set.tiebreak[second]}]` : '[match tiebreak]';
     const base = `${set.games[first]}-${set.games[second]}`;
     if (set.tiebreak) return `${base}(${Math.min(set.tiebreak[first], set.tiebreak[second])})`;
     return base;
