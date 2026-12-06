@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FORMAT_PRESETS } from './format';
-import { formatSummary, gameHeading, resultLine, scoreLine, strokeChoices } from './labels';
+import { STROKE_BUTTONS, describePoint, formatSummary, gameHeading, resultLine, scoreLine, strokeChoices, strokeQuestion } from './labels';
 import { endMatchEarly, suspendMatch } from './log';
 import { replay } from './replay';
 import { newMatch, play } from './test-helpers';
@@ -8,15 +8,34 @@ import { newMatch, play } from './test-helpers';
 const names = { player: 'Sam', opponent: 'Lee' };
 
 describe('strokeChoices', () => {
-  it('offers no strokes for serve endings', () => {
-    const r = replay(play(newMatch(), 'A S D'));
-    for (const rp of r.points) expect(strokeChoices(rp)).toEqual([]);
+  it('keeps the shot buttons in one fixed order, with the returns last', () => {
+    expect(STROKE_BUTTONS).toEqual(['forehand', 'backhand', 'volley', 'overhead', 'drop_shot', 'forehand_return', 'backhand_return']);
   });
 
-  it('puts Return first when the receiver ended the point, and hides it for the server', () => {
+  it('offers no shot for aces and double faults, and only the return side for an unreturned serve', () => {
+    const r = replay(play(newMatch(), 'A D S'));
+    expect(strokeChoices(r.points[0]!)).toEqual([]);
+    expect(strokeChoices(r.points[1]!)).toEqual([]);
+    expect(strokeChoices(r.points[2]!)).toEqual(['forehand_return', 'backhand_return']);
+    expect(strokeQuestion(r.points[2]!, names)).toBe("Lee's missed return: which side?");
+  });
+
+  it('offers the returns only when the receiver ended the point', () => {
     const r = replay(play(newMatch(), 'oU pU')); // player serving: opponent is the receiver
-    expect(strokeChoices(r.points[0]!)).toEqual(['return', 'forehand', 'backhand', 'volley', 'overhead', 'drop_shot']);
+    expect(strokeChoices(r.points[0]!)).toEqual([...STROKE_BUTTONS]);
+    expect(strokeQuestion(r.points[0]!, names)).toBe("Lee's unforced error: which shot?");
     expect(strokeChoices(r.points[1]!)).toEqual(['forehand', 'backhand', 'volley', 'overhead', 'drop_shot']);
+  });
+});
+
+describe('describePoint', () => {
+  it("names the missed return's side on an unreturned serve", () => {
+    const r = replay(play(newMatch(), 'S:br oU:fr pW:fh'));
+    expect(r.points.map((rp) => describePoint(rp, names))).toEqual([
+      "Sam: unreturned serve to Lee's backhand",
+      'Lee: forehand return unforced error',
+      'Sam: forehand winner',
+    ]);
   });
 });
 

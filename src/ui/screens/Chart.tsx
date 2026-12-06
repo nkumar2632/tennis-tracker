@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link, useLocation } from 'wouter';
-import { ENDING_LABELS, STROKE_LABELS, describePoint, resultLine, strokeChoices } from '../../domain/labels';
+import { describePoint, resultLine, strokeChoices, strokeQuestion } from '../../domain/labels';
 import {
   appendPoint,
   canUndo,
@@ -22,7 +22,7 @@ import type { BySide, Ending, Side } from '../../domain/types';
 import { SIDES } from '../../domain/types';
 import { db } from '../../storage/db';
 import { setSetting } from '../../storage/repo';
-import { Sheet } from '../components';
+import { Sheet, StrokeButtons } from '../components';
 import { namesFor, useMatchEditor, usePlayers } from '../hooks';
 
 /** Taps closer together than this are treated as one accidental double tap. */
@@ -195,22 +195,8 @@ export function ChartScreen({ id }: { id: string }) {
       <div className="strokes" aria-label="Shot that ended the last point">
         {chips.length > 0 && last && (
           <>
-            <p className="strokes-prompt">
-              {names[last.endedBy]}&apos;s {ENDING_LABELS[last.point.ending]}: which shot?
-            </p>
-            <div className="strokes-grid">
-              {chips.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  className={last.point.stroke === s ? 'chip on' : 'chip'}
-                  aria-pressed={last.point.stroke === s}
-                  onClick={() => apply((m) => setStroke(m, last.point.id, last.point.stroke === s ? undefined : s))}
-                >
-                  {STROKE_LABELS[s][0]!.toUpperCase() + STROKE_LABELS[s].slice(1)}
-                </button>
-              ))}
-            </div>
+            <p className="strokes-prompt">{strokeQuestion(last, names)}</p>
+            <StrokeButtons choices={chips} value={last.point.stroke} onChange={(s) => apply((m) => setStroke(m, last.point.id, s))} />
           </>
         )}
       </div>

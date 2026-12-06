@@ -1,15 +1,17 @@
 /**
- * The match report: season comparison on screen, plus the PDF and Excel files to share.
- * Files are built as soon as this opens, because iOS only shows the share sheet if a tap
- * triggers it directly: the Share buttons just hand over files that are already made.
+ * The match report: season comparison on screen, plus the PDF and Excel files to share, and the
+ * match file for the app on another phone. Files are built as soon as this opens, because iOS only
+ * shows the share sheet if a tap triggers it directly: the Share buttons just hand over files that
+ * are already made.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { buildReport } from '../../domain/report';
+import { makeMatchFile } from '../../domain/backup';
+import { buildReport, reportFileName } from '../../domain/report';
 import type { Replay } from '../../domain/replay';
 import { percentText } from '../../domain/statRows';
 import type { BySide, Match } from '../../domain/types';
 import { ErrorBox } from '../components';
-import { errorMessage } from '../hooks';
+import { errorMessage, usePlayers } from '../hooks';
 import { shareFiles } from '../share';
 import { makeExcelFile, makePdfFile } from '../exportFiles';
 
@@ -26,6 +28,12 @@ export function ReportView({ match, r, names, allMatches }: { match: Match; r: R
   const [files, setFiles] = useState<Files | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const players = usePlayers();
+  // The whole match (every point, so every stat) for the app on another phone.
+  const matchFile = useMemo(() => {
+    const player = players.find((p) => p.id === match.playerId) ?? { id: match.playerId, name: names.player, createdAt: 0 };
+    return new File([JSON.stringify(makeMatchFile(player, match), null, 1)], reportFileName(match, names, 'json'), { type: 'application/json' });
+  }, [players, match, names]);
 
   useEffect(() => {
     let alive = true;
@@ -68,6 +76,15 @@ export function ReportView({ match, r, names, allMatches }: { match: Match; r: R
           Share both
         </button>
       </div>
+
+      <h2 className="section-title">Send to the app on another phone</h2>
+      <p className="muted">
+        The whole match, every point and so every stat. On the other phone: save the file, then in Tennis Tracker go to
+        Settings → Add matches from a file.
+      </p>
+      <button type="button" className="btn" onClick={() => void share([matchFile])}>
+        Share match file
+      </button>
       {message && (
         <p className="ok-box" role="status">
           {message}

@@ -60,26 +60,35 @@ describe('point entry', () => {
     expect(lastPoint()).toContain('Lee: unforced error (2nd serve)');
   });
 
-  it('asks which shot ended the point, naming the player, with Return first for the receiver', async () => {
+  it('asks which shot ended the point, with every shot always in the same place and the returns last', async () => {
     await openChart();
     tap('Lee unforced error');
     const strokes = screen.getByLabelText('Shot that ended the last point');
     expect(strokes.textContent).toContain("Lee's unforced error: which shot?");
-    const chips = within(strokes).getAllByRole('button').map((b) => b.textContent);
-    expect(chips).toEqual(['Return', 'Forehand', 'Backhand', 'Volley', 'Overhead', 'Drop shot']);
-    tap('Return');
-    expect(lastPoint()).toContain('Lee: return unforced error');
-    tap('Return'); // tapping again clears it
+    const chips = within(strokes).getAllByRole('button');
+    expect(chips.map((b) => b.textContent)).toEqual(['Forehand', 'Backhand', 'Volley', 'Overhead', 'Drop shot', 'FH return', 'BH return']);
+    expect(chips.every((b) => !(b as HTMLButtonElement).disabled)).toBe(true);
+    tap('Backhand return');
+    expect(lastPoint()).toContain('Lee: backhand return unforced error');
+    tap('Backhand return'); // tapping again clears it
     expect(lastPoint()).toContain('Lee: unforced error');
   });
 
-  it('offers no Return for the server and no strokes after a serve ending or a fault', async () => {
+  it("greys out the returns for the server's shot, and asks only the side after Unreturned", async () => {
     await openChart();
+    const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
     tap('Sam winner');
-    expect(screen.queryByRole('button', { name: 'Return' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Forehand' })).toBeTruthy();
+    expect(button('Forehand').disabled).toBe(false);
+    expect(button('Forehand return').disabled).toBe(true);
     tap('Fault');
     expect(screen.queryByRole('button', { name: 'Forehand' })).toBeNull();
+    tap('Unreturned');
+    expect(screen.getByLabelText('Shot that ended the last point').textContent).toContain("Lee's missed return: which side?");
+    expect(button('Forehand').disabled).toBe(true);
+    expect(button('Backhand return').disabled).toBe(false);
+    tap('Backhand return');
+    expect(lastPoint()).toContain("Sam: unreturned serve to Lee's backhand (2nd serve)");
+    await waitFor(async () => expect((await stored()).points.at(-1)!.stroke).toBe('backhand_return'));
     tap('Ace');
     expect(screen.queryByRole('button', { name: 'Forehand' })).toBeNull();
   });

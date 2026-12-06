@@ -5,6 +5,7 @@ import { newMatch, play } from '../domain/test-helpers';
 import type { Match } from '../domain/types';
 import { openDb, type TennisDb } from './db';
 import {
+  addData,
   allSettings,
   deleteMatch,
   deletePlayer,
@@ -143,6 +144,19 @@ describe('upgrade from one player (database version 1)', () => {
     db = openDb(empty);
     expect(await listPlayers(db)).toEqual([]);
     expect(await allSettings(db)).toEqual({ currentPlayerId: null, activeMatchId: null, lastSetup: null });
+  });
+});
+
+describe('adding from a file', () => {
+  it('adds players and matches and keeps everything already here', async () => {
+    fresh();
+    await savePlayer(db, { id: 'p1', name: 'Sam', createdAt: 1 });
+    await saveMatch(db, { ...newMatch(), id: 'mine' });
+    await setSetting(db, 'activeMatchId', 'mine');
+    await addData(db, [{ id: 'p2', name: 'Maya', createdAt: 2 }], [{ ...newMatch(undefined, { playerId: 'p2' }), id: 'theirs' }]);
+    expect((await listPlayers(db)).map((p) => p.name)).toEqual(['Sam', 'Maya']);
+    expect((await listMatches(db)).map((m) => m.id).sort()).toEqual(['mine', 'theirs']);
+    expect(await getSetting(db, 'activeMatchId')).toBe('mine');
   });
 });
 

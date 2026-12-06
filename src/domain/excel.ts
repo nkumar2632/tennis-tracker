@@ -3,7 +3,7 @@ import { ENDING_LABELS, STROKE_LABELS, gameNumberInSet, scoreLine } from './labe
 import type { Replay } from './replay';
 import type { Report } from './report';
 import { pointScoreLabel } from './scoring';
-import { statTables, strokeTable } from './statRows';
+import { missedReturnsTable, statTables, strokeTable } from './statRows';
 import { chartedSetNumbers, computeStats } from './stats';
 import type { BySide } from './types';
 
@@ -47,7 +47,8 @@ export function pointsSheet(r: Replay, names: BySide<string>): XSheet {
       pointScoreLabel(rp.before, rp.server),
       ENDING_LABELS[rp.point.ending],
       names[rp.endedBy],
-      rp.point.stroke ? STROKE_LABELS[rp.point.stroke] : null,
+      // On an unreturned serve the stroke is the returner's missed return.
+      rp.point.stroke ? `${rp.point.ending === 'unreturned' ? `${names[rp.receiver]}'s ` : ''}${STROKE_LABELS[rp.point.stroke]}` : null,
       names[rp.winner],
       scoreLine(rp.after, 'player'),
       // Blank once the game (or the match tiebreak, already in the games column) is over.
@@ -83,6 +84,11 @@ export function statsSheet(report: Report, r: Replay): XSheet {
   if (strokes) {
     rows.push([], [bold('Strokes (match)'), bold(`${names.player} winners`), bold(`${names.player} UEs`), bold(`${names.opponent} winners`), bold(`${names.opponent} UEs`)]);
     for (const s of strokes) rows.push([s.label, s.winners.player, s.unforcedErrors.player, s.winners.opponent, s.unforcedErrors.opponent]);
+  }
+  const missed = missedReturnsTable(scopes[0]!.stats);
+  if (missed) {
+    rows.push([], [bold('Missed returns by side (match)'), bold(names.player), bold(names.opponent)]);
+    for (const row of missed) rows.push([row.label, row.values.player, row.values.opponent]);
   }
   if (report.notes) rows.push([], [bold('Notes')], [report.notes]);
   return { name: 'Stats', rows, widths: [34, ...scopes.flatMap(() => [16, 16])] };

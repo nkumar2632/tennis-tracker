@@ -180,6 +180,33 @@ describe('PDF', () => {
   });
 });
 
+describe('missed returns by side', () => {
+  // Sam serves: Lee misses a backhand return twice (unreturned, then an error) and a forehand once.
+  const m = play(newMatch(FORMAT_PRESETS.bestOf3, { opponentName: 'Lee' }), 'S:br oU:br S:fr p');
+  const report = buildReport(m, [], names);
+
+  it('appears in the report and the PDF only when a side was recorded', () => {
+    expect(report.missedReturns).toEqual([
+      { label: 'Forehand', values: { player: 0, opponent: 1 } },
+      { label: 'Backhand', values: { player: 0, opponent: 2 } },
+    ]);
+    expect(JSON.stringify(reportDocDefinition(report).content)).toContain('Missed returns by side');
+    expect(buildReport(fixture, [], names).missedReturns).toBeNull();
+    expect(JSON.stringify(reportDocDefinition(buildReport(fixture, [], names)).content)).not.toContain('Missed returns');
+  });
+
+  it("is in the Excel stats sheet, and the points sheet names the returner's side on an unreturned serve", () => {
+    const r = replay(m);
+    const stats = statsSheet(report, r).rows;
+    const header = stats.findIndex((row) => (row[0] as { value?: string })?.value === 'Missed returns by side (match)');
+    expect(stats[header + 1]).toEqual(['Forehand', 0, 1]);
+    expect(stats[header + 2]).toEqual(['Backhand', 0, 2]);
+    const points = pointsSheet(r, names).rows;
+    expect(points[1]![8]).toBe("Lee's backhand return");
+    expect(points[2]![8]).toBe('backhand return');
+  });
+});
+
 describe('Excel', () => {
   const r = replay(fixture);
 

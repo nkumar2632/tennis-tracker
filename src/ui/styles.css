@@ -632,22 +632,32 @@ textarea:focus {
 
 .strokes-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* Four to a row: Forehand, Backhand, Volley, Overhead / Drop shot, FH return, BH return. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 
 .chip {
   min-height: 40px;
+  padding: 0 2px;
   border-radius: 10px;
   border: 2px solid var(--brand);
   background: #fff;
   color: var(--brand);
   font-weight: 700;
+  font-size: 0.92rem;
+  white-space: nowrap;
 }
 
 .chip.on {
   background: var(--brand);
   color: #fff;
+}
+
+/* Shots that don't apply to this point stay in place, greyed out, so nothing moves. */
+.chip:disabled {
+  border-color: var(--line);
+  color: var(--line);
 }
 
 .entry {
@@ -1435,4 +1445,10 @@ textarea:focus {
   flex: none;
   margin: 8px 0;
   color: var(--danger);
+}
+
+.add-summary {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  line-height: 1.6;
 }

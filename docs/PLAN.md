@@ -10,6 +10,7 @@ two ever disagree; update this file when a decision changes.
 - [x] **Phase 3:** per-match stats, timeline, PDF report, Excel export
 - [x] **Phase 4:** season view, trends, head-to-head
 - [x] **Phase 5:** several players (added at the owner's request after Phase 4)
+- [x] **Phase 6:** return sides, a fixed shot row, sending a match to another phone (owner's requests after using the app)
 
 Stop at the end of each phase so the owner can test on their iPhone.
 
@@ -34,6 +35,9 @@ Stop at the end of each phase so the owner can test on their iPhone.
 | Layout | The player being charted is always on the left and listed first; light high-contrast theme. |
 | Logged-point feedback (Phase 1 testing) | Every tap that logs a point shows "✓ Point N · Sam: forehand winner" (flashes), the score pops, and the tapped button flashes. Undo shows what it undid. The stroke question sits in its own fixed row so nothing moves between taps. |
 | Second serve (Phase 1 testing) | After Fault, a yellow "2ND SERVE" banner shows and Fault becomes Double fault. A second serve that goes in needs no extra tap: just log how the point ended. |
+| Return sides (Phase 6) | A missed return is recorded with its side: **FH return** / **BH return** (they replace the single Return tag; old matches keep "return", side not recorded). After **Unreturned** the app asks which side the receiver missed the return on; on the receiver's own winner or error the return sides are offered with the other shots. Only the receiver can hit a return. Stats add **missed returns by side** per player (unreturned serves faced plus return errors tagged FH/BH return), on the Stats tab, the PDF and the Excel Stats sheet. |
+| Shot row (Phase 6) | Always the same seven buttons in the same places, four to a row: Forehand, Backhand, Volley, Overhead / Drop shot, FH return, BH return. Buttons that don't apply are greyed out, never removed or reordered, so nothing moves between points. The point editor uses the same row. |
+| Sending a match (Phase 6) | Report tab → **Share match file**: a JSON file in the backup format marked as a match (the match and its player). Settings → **Add matches from a file** adds a match file or a whole backup without replacing anything: players are matched by id, then by name (case and spacing ignored), else added after this phone's players; a match already here (same id) is only replaced by a newer version (later last-changed time). Restore refuses a match file. iOS can't open the file straight into a home-screen app, so it is saved to Files first. |
 | Which stroke (Phase 1 testing) | The shot that ended the point, by the player whose button was tapped: the winner's shot for a winner, the missed shot for an error (even though the other player won the point). The question names the player and ending, e.g. "Lee's unforced error: which shot?". |
 | Testing tools | The Phase 1 debug screen stays under Settings → Testing tools (sample matches for trying the app). |
 | Surfaces | Hard, clay, grass; indoor/outdoor is separate. |
@@ -135,6 +139,12 @@ upgrade that gives existing matches to one player), backup version 2 with player
 restores), Home player switch, player choice on New match and Match details, Settings → Players,
 and per-player season, report baseline and UTR prefill. Logic in `src/domain/players.ts`; screen
 tests in `src/ui/screens/Players.test.tsx`; upgrade tests in `src/storage/repo.test.ts`.
+
+**Phase 6 (done):** forehand/backhand return sides (new strokes `forehand_return` and
+`backhand_return`, allowed on unreturned serves; missed returns by side in stats, PDF and Excel), the
+fixed shot row (`StrokeButtons`), and match files (`makeMatchFile`, `planMerge` in
+`src/domain/merge.ts`, `addData`). No database version change: the new strokes are new values of an
+existing field, and match files use backup version 2.
 
 ## iOS notes
 

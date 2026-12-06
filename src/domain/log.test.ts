@@ -168,6 +168,23 @@ describe('editing past points', () => {
     expect(() => setStroke(m, m.points[0]!.id, 'forehand')).toThrow(MatchLogError);
   });
 
+  it('records only the side of the missed return on an unreturned serve', () => {
+    const m = play(newMatch(), 'S');
+    const id = m.points[0]!.id;
+    expect(setStroke(m, id, 'backhand_return').points[0]?.stroke).toBe('backhand_return');
+    expect(() => setStroke(m, id, 'forehand')).toThrow(MatchLogError);
+    expect(() => setStroke(m, id, 'return')).toThrow(MatchLogError);
+    expect(appendPoint(newMatch(), { ending: 'unreturned', stroke: 'forehand_return' }).points[0]?.stroke).toBe('forehand_return');
+  });
+
+  it("refuses a return as the server's own shot", () => {
+    // The player serves: the player's winner can't be a return; the opponent's can.
+    expect(() => appendPoint(newMatch(), { ending: 'winner', endedBy: 'player', stroke: 'forehand_return' })).toThrow(MatchLogError);
+    const m = play(newMatch(), 'pW oW');
+    expect(() => setStroke(m, m.points[0]!.id, 'backhand_return')).toThrow(MatchLogError);
+    expect(setStroke(m, m.points[1]!.id, 'backhand_return').points[1]?.stroke).toBe('backhand_return');
+  });
+
   it('clears a stroke when an edit changes the point to a serve ending', () => {
     let m = play(newMatch(), 'pW:fh');
     m = editPoint(m, m.points[0]!.id, { serve: 1, ending: 'ace' });

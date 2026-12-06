@@ -37,17 +37,40 @@ export function isServeEnding(ending: Ending): boolean {
   return SERVE_ENDINGS.includes(ending);
 }
 
-/** Optional: the shot that ended a rally (winner / forced error / unforced error). */
-export type Stroke = 'forehand' | 'backhand' | 'volley' | 'overhead' | 'drop_shot' | 'return';
+/**
+ * Optional: the shot that ended the point, by the player whose button was tapped. A forehand or
+ * backhand return is the receiver's return of serve; on an unreturned serve it is the side the
+ * receiver missed the return on. 'return' (side not recorded) comes from matches charted before
+ * the side could be recorded.
+ */
+export type Stroke =
+  | 'forehand'
+  | 'backhand'
+  | 'volley'
+  | 'overhead'
+  | 'drop_shot'
+  | 'forehand_return'
+  | 'backhand_return'
+  | 'return';
 
+/** Every stroke, in the order buttons and tables show them (returns last). */
 export const STROKES: readonly Stroke[] = [
   'forehand',
   'backhand',
   'volley',
   'overhead',
   'drop_shot',
+  'forehand_return',
+  'backhand_return',
   'return',
 ];
+
+/** The return sides: recorded for the receiver's return shots and for unreturned serves. */
+export const RETURN_STROKES: readonly Stroke[] = ['forehand_return', 'backhand_return'];
+
+export function isReturnStroke(stroke: Stroke | undefined): boolean {
+  return stroke === 'return' || stroke === 'forehand_return' || stroke === 'backhand_return';
+}
 
 export interface Point {
   id: string;

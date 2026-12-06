@@ -1,6 +1,6 @@
 # Tennis Tracker: project history and build record
 
-*Last updated October 24, 2026, after Phase 5 and the Fast4 format.*
+*Last updated December 6, 2026, after Phase 6.*
 
 I built Tennis Tracker to chart my son's junior tennis matches point by point from the stands. This
 document records why I built it, what I set out to do, the decisions I made, and how it came
@@ -102,7 +102,8 @@ Every decision, including later ones, is recorded in the Decisions table in [PLA
 | Oct 23 | **Phase 4:** season view with record, trends and head-to-head | [#4](https://github.com/nkumar2632/tennis-tracker/pull/4) |
 | Oct 23 | **Phase 5:** several players | [#5](https://github.com/nkumar2632/tennis-tracker/pull/5) |
 | Oct 24 | Project history and a small fix | [#6](https://github.com/nkumar2632/tennis-tracker/pull/6) |
-| Oct 24 | Fast4 format | |
+| Oct 24 | Fast4 format | [#7](https://github.com/nkumar2632/tennis-tracker/pull/7) |
+| Dec 6 | **Phase 6:** return sides, a fixed shot row, sending a match to another phone | |
 
 ## 6. Phase by phase
 
@@ -190,15 +191,46 @@ restore the previous name.
 
 ### After Phase 5: Fast4 scoring
 
-UTR events often use Fast4, so I added it as a format choice (October 24): best of 3 sets to 4
-games, a 5-point tiebreak at 3-3 decided by a single point at 4-4, no-ad games, and a 10-point match
-tiebreak instead of a third set. Some events use a 7-point tiebreak or a full third set, so every
-part stays adjustable. The scoring
-engine gained one option for this, a tiebreak deciding point instead of a 2-point lead, which can
-also be turned on for any other format under Adjust. Sources differ on who serves the 4-4 point; the
-app follows Tennis Australia club rules (the player who received first in the tiebreak) and keeps
-the usual tiebreak rotation for the other points. If an event does it differently, that's the one
-rule to revisit.
+UTR events often use Fast4, so I added it as a format choice (October 24). The **Fast4** button sets
+it up the way UTR events usually play it: best of 3 sets to 4 games, a 5-point tiebreak at 3-3
+decided by a single point at 4-4, no-ad games, and a 10-point match tiebreak (win by 2) instead of a
+third set.
+
+The tiebreaks change depending on who runs the event and where, so every part stays adjustable under
+**Adjust** on New match or in Match details:
+
+- a 5-point tiebreak with the next point winning at 4-4 (the default), or played as win by 2;
+- a 7-point tiebreak instead (the UK version of Fast4);
+- a 7-point match tiebreak, or a full third set, when the match is tied at one set all.
+
+New match remembers the last format used, and the format can be corrected mid-match; the points
+already charted are re-scored under the new rules. The scoring engine gained one option for this, a
+tiebreak deciding point instead of a 2-point lead, which can also be turned on for any other format.
+Sources differ on who serves the 4-4 point; the app follows Tennis Australia club rules (the player
+who received first in the tiebreak) and keeps the usual tiebreak rotation for the other points. If an
+event does it differently, that's the one rule to revisit.
+
+### Phase 6: changes after using it at matches
+
+After charting a few matches I asked for three changes:
+
+- **Which side a return was missed on.** The single "Return" tag became **FH return** and **BH
+  return**. After an **Unreturned** serve the app now asks which side the returner missed on, and the
+  returner's own errors can be tagged the same way. The stats gained **missed returns by side** for
+  each player (on the Stats tab, the PDF and the Excel file). Matches charted earlier keep their
+  plain "return" tags.
+- **A shot row that doesn't move.** Return used to jump to the front of the shot buttons whenever the
+  returner ended the point, which shifted everything else. Now the same seven buttons are always in
+  the same places (Forehand, Backhand, Volley, Overhead / Drop shot, FH return, BH return), and the
+  ones that don't apply are greyed out.
+- **Sending a match to another phone.** A match's Report tab has **Share match file**: the whole
+  match, every point, so the other phone gets every stat and the timeline. On that phone, Settings →
+  **Add matches from a file** adds it without replacing anything, matching the player by name or
+  adding them. It also adds a whole backup from another phone. Restore still replaces everything,
+  and refuses a single-match file.
+
+Before release, the full flow was checked in a browser at iPhone size: charting on one phone,
+sharing the file, and adding it on a second phone.
 
 ## 7. Practical notes
 
@@ -208,7 +240,8 @@ rule to revisit.
   deletes the data, so I back up regularly (Settings → Back up; save to Files, iCloud Drive, a NAS
   share or email).
 - **Sharing the app:** anyone can install it from the same link. Each phone gets its own separate,
-  empty copy, and updates reach everyone.
+  empty copy, and updates reach everyone. A match can be sent from one phone to another as a match
+  file (Report tab → Share match file; Settings → Add matches from a file).
 - **Hosting:** GitHub Pages provides HTTPS (required for offline use), works anywhere and needs no
   upkeep. Hosting on a home NAS wouldn't move the data off the phone, and changing the address would
   mean moving data by backup and restore. The NAS is better used as a place to keep backups (iPhone
@@ -253,7 +286,7 @@ without a browser. The UI keeps the open match in memory and saves it after ever
 | `src/domain/stats.ts`, `statRows.ts` | Every stat; how stats are grouped and labeled on screen |
 | `src/domain/season.ts`, `report.ts`, `pdfDoc.ts`, `excel.ts` | Season comparison; report content; PDF and Excel layouts |
 | `src/domain/seasonView.ts`, `players.ts`, `opponents.ts` | Season screen logic; players; opponent lookup |
-| `src/domain/backup.ts` | Backup file format and checks before restoring |
+| `src/domain/backup.ts`, `merge.ts` | Backup and match file format, checks before restoring or adding; planning what a file adds |
 | `src/domain/labels.ts`, `simulate.ts`, `test-helpers.ts` | Plain-language text; random sample matches; test match scripts |
 | `src/storage/db.ts`, `repo.ts` | Database schema versions and upgrades; save and load functions |
 | `src/ui/routes.tsx`, `App.tsx`, `hooks.ts`, `store.ts` | Routes, app shell, shared data hooks, the open-match store |
@@ -276,7 +309,8 @@ Real match data lives on phones, so formats only ever move forward, with an upgr
 | IndexedDB database (Dexie) | 1 (Phase 1) | `matches` and `settings` tables |
 | | 2 (Phase 5) | adds `players` and a `playerId` index; the upgrade gives existing matches to one player |
 | `Match.schemaVersion` | 1, then 2 (Phase 5) | 2 adds `playerId` |
-| Backup file | 1, then 2 (Phase 5) | 2 adds the player list; version 1 files still restore |
+| Backup file | 1, then 2 (Phase 5) | 2 adds the player list; version 1 files still restore. Phase 6 match files use the same format, marked `kind: "match"` |
+| `Point.stroke` values | Phase 6 | adds `forehand_return` and `backhand_return`; older `return` tags stay valid |
 
 ## 9. Changing the app later
 
@@ -310,12 +344,13 @@ Reload banner on Home or Settings. The installed version number is at the bottom
 
 **Testing approach:** domain unit and property tests; storage tests against an in-memory IndexedDB;
 screen tests that render the real routes in happy-dom; and manual browser checks at iPhone sizes. As
-of Phase 5: 217 tests in 19 files.
+of Phase 6: 249 tests in 21 files.
 
 ## 10. Known limits and ideas not built
 
-- **One phone per set of data.** No sync between devices, and restore replaces everything rather than
-  merging. Automatic sync (for example to a home NAS) would need a server and is a separate project.
+- **No automatic sync between phones.** A match can be sent to another phone, and another phone's
+  backup can be added, but nothing syncs by itself. Automatic sync (for example to a home NAS) would
+  need a server and is a separate project.
 - **PDF characters:** the built-in font prints Western European characters only.
 - **Not yet tried:** Android (it should work by installing from Chrome).
 - **Not built on purpose:** keeping the screen awake (I turn off Auto-Lock), and anything the entry

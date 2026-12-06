@@ -9,9 +9,12 @@ import { RALLY_ENDINGS, SERVE_ENDINGS, SIDES } from './types';
 /** 2: players. Version 1 backups (a single player, named in the settings) still restore. */
 export const BACKUP_VERSION = 2;
 
+/** 'backup': everything, restored by replacing all data. 'match': one match for another phone, added to its data. */
+export type BackupKind = 'backup' | 'match';
+
 export interface Backup {
   app: 'tennis-tracker';
-  kind: 'backup';
+  kind: BackupKind;
   version: number;
   exportedAt: string;
   players: Player[];
@@ -29,6 +32,19 @@ export function makeBackup(players: Player[], matches: Match[], settings: Record
     players,
     matches,
     settings,
+  };
+}
+
+/** One match and its player, to send to the app on another phone (where it is added, never replacing anything). */
+export function makeMatchFile(player: Player, match: Match, now = new Date()): Backup {
+  return {
+    app: 'tennis-tracker',
+    kind: 'match',
+    version: BACKUP_VERSION,
+    exportedAt: now.toISOString(),
+    players: [player],
+    matches: [match],
+    settings: {},
   };
 }
 
@@ -74,8 +90,8 @@ export function parseBackup(text: string): ParsedBackup {
   } catch {
     return { ok: false, error: "That file isn't a backup (it isn't valid JSON)." };
   }
-  if (!isObject(data) || data.app !== 'tennis-tracker' || data.kind !== 'backup') {
-    return { ok: false, error: "That file isn't a Tennis Tracker backup." };
+  if (!isObject(data) || data.app !== 'tennis-tracker' || (data.kind !== 'backup' && data.kind !== 'match')) {
+    return { ok: false, error: "That file isn't a Tennis Tracker backup or match file." };
   }
   if (typeof data.version !== 'number' || data.version > BACKUP_VERSION) {
     return { ok: false, error: 'That backup was made by a newer version of the app. Update the app first.' };
@@ -114,7 +130,7 @@ export function parseBackup(text: string): ParsedBackup {
     ok: true,
     backup: {
       app: 'tennis-tracker',
-      kind: 'backup',
+      kind: data.kind,
       version: data.version,
       exportedAt: typeof data.exportedAt === 'string' ? data.exportedAt : '',
       players,

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'wouter';
+import { STROKE_BUTTONS, STROKE_BUTTON_LABELS, STROKE_LABELS } from '../domain/labels';
+import type { Stroke } from '../domain/types';
 
 export function TopBar({ back, backLabel = 'Back', title, right }: { back?: string; backLabel?: string; title: ReactNode; right?: ReactNode }) {
   return (
@@ -72,6 +74,38 @@ export function ErrorBox({ message }: { message: string | null }) {
   return (
     <div className="error-box" role="alert">
       {message}
+    </div>
+  );
+}
+
+/**
+ * The shot buttons: always all of them, in the same order and places (returns last), so nothing
+ * moves between points. The ones that don't apply to this point are greyed out.
+ */
+export function StrokeButtons({
+  choices,
+  value,
+  onChange,
+}: {
+  choices: readonly Stroke[];
+  value: Stroke | undefined;
+  onChange: (stroke: Stroke | undefined) => void;
+}) {
+  return (
+    <div className="strokes-grid">
+      {STROKE_BUTTONS.map((s) => (
+        <button
+          key={s}
+          type="button"
+          className={value === s ? 'chip on' : 'chip'}
+          aria-pressed={value === s}
+          aria-label={STROKE_LABELS[s][0]!.toUpperCase() + STROKE_LABELS[s].slice(1)}
+          disabled={!choices.includes(s)}
+          onClick={() => onChange(value === s ? undefined : s)}
+        >
+          {STROKE_BUTTON_LABELS[s]}
+        </button>
+      ))}
     </div>
   );
 }

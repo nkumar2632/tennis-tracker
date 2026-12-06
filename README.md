@@ -33,12 +33,15 @@ picks up the new version.
   log how the point ended; if it misses, tap Double fault.
 - **Unreturned vs Forced error:** the same moment seen from either side; the button decides who
   gets the credit. Tap **Unreturned** when the serve caused the miss (lunged, framed it, couldn't
-  handle the pace): it counts for the server, next to aces. For a routine return the player missed, tap the
-  returner's **Unforced error** and tag it **Return**. Keep the returner's column otherwise for errors
-  later in the rally.
+  handle the pace): it counts for the server, next to aces, and the app then asks which side the
+  return was missed on (**FH return** / **BH return**). For a routine return the player missed, tap
+  the returner's **Unforced error** and pick **FH return** or **BH return**. Keep the returner's
+  column otherwise for errors later in the rally.
 - **Which shot?** (optional): the shot that ended the point, by the player whose button you tapped.
-  Tag a missed return as **Return** so return-in-play % counts it; untagged, the app assumes the
-  return went in and the error came later.
+  The buttons never move: Forehand, Backhand, Volley, Overhead / Drop shot, FH return, BH return,
+  with the ones that don't apply greyed out (returns only for the returner). Tag a missed return as
+  FH or BH return so return-in-play % counts it; untagged, the app assumes the return went in and
+  the error came later. Stats show **missed returns by side** for each player.
 - **Undo** steps back one tap. Tap the last-point line, or **Points**, to change, delete or insert
   any point.
 - The app saves after every tap and reopens the match if it's closed. ••• also has Suspend and End
@@ -61,13 +64,24 @@ are shared, so an opponent one player has faced is suggested for the others.
 Tap a match on Home. Its page has three tabs:
 
 - **Stats:** every stat for both players, for the match or one set at a time, plus winners and
-  unforced errors by stroke (when tagged) and a 1st-serve-% chart by service game.
+  unforced errors by stroke and missed returns by side (when tagged), and a 1st-serve-% chart by
+  service game.
 - **Timeline:** every point in plain language with the score after it. Tap one to change it.
 - **Report:** how this match compares with the player's season (the 12 months before it, practice
   excluded, once there are 3 other matches), and **Share PDF report / Share Excel file / Share
   both** to send them by Messages, Mail, AirDrop or Save to Files.
 
 Add or fix details (UTRs, notes, event) any time from ••• → Edit match details.
+
+### Sending a match to the app on another phone
+
+On the match's **Report** tab, tap **Share match file** and send it (Messages, AirDrop, Mail). The
+file holds the whole match: every point, so every stat and the point-by-point timeline. On the
+other phone, save the file to Files, then open Tennis Tracker → **Settings → Add matches from a
+file**. It is added to what is there and never replaces anything: the player is matched by name
+(or added as a new player), and a match that's already there is only updated by a newer version.
+The same button also adds a whole backup from another phone. (**Restore** is different: it
+replaces everything, so it refuses a single-match file.)
 
 ## Season
 

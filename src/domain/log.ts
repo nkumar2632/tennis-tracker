@@ -6,7 +6,7 @@ import { newId } from './ids';
 import { replay, type Replay } from './replay';
 import { serverOf } from './scoring';
 import type { Ending, Match, MatchStatus, Point, Side, Stroke } from './types';
-import { isServeEnding } from './types';
+import { RETURN_STROKES, isReturnStroke, isServeEnding } from './types';
 
 export class MatchLogError extends Error {}
 
@@ -30,8 +30,23 @@ function validateInput(input: PointEdit): void {
   if (!isServeEnding(input.ending) && !input.endedBy) {
     throw new MatchLogError('Say who hit the winner or made the error.');
   }
-  if (input.stroke && isServeEnding(input.ending)) {
-    throw new MatchLogError('Strokes are only recorded for rally endings.');
+  checkStroke(input.ending, input.stroke);
+}
+
+/** Strokes are recorded for rally endings, and for an unreturned serve only as the missed return's side. */
+function checkStroke(ending: Ending, stroke: Stroke | undefined): void {
+  if (!stroke) return;
+  if (ending === 'unreturned') {
+    if (!RETURN_STROKES.includes(stroke)) throw new MatchLogError('For an unreturned serve, record the side of the missed return.');
+  } else if (isServeEnding(ending)) {
+    throw new MatchLogError('Strokes are only recorded for rally endings and unreturned serves.');
+  }
+}
+
+/** Only the receiver hits a return. */
+function checkReturnHitter(ending: Ending, stroke: Stroke | undefined, endedBy: Side, server: Side): void {
+  if (!isServeEnding(ending) && isReturnStroke(stroke) && endedBy === server) {
+    throw new MatchLogError("The server can't end a point with a return.");
   }
 }
 
@@ -106,7 +121,9 @@ export function appendPoint(match: Match, input: PointInput, now = Date.now(), i
   assertCanLog(match, r);
   const edit: PointEdit = { ...input, serve: match.pendingFault ? 2 : 1 };
   validateInput(edit);
-  const point = makePoint(edit, serverOf(r.final), id, now);
+  const server = serverOf(r.final);
+  if (edit.endedBy) checkReturnHitter(edit.ending, edit.stroke, edit.endedBy, server);
+  const point = makePoint(edit, server, id, now);
   const next = withPoints(match, [...match.points, point], now, false);
   return next.status === 'suspended' ? { ...next, status: 'in_progress' } : next;
 }
@@ -136,9 +153,8 @@ function indexOfPoint(match: Match, pointId: string): number {
 export function setStroke(match: Match, pointId: string, stroke: Stroke | undefined, now = Date.now()): Match {
   const index = indexOfPoint(match, pointId);
   const point = match.points[index]!;
-  if (stroke && isServeEnding(point.ending)) {
-    throw new MatchLogError('Strokes are only recorded for rally endings.');
-  }
+  checkStroke(point.ending, stroke);
+  checkReturnHitter(point.ending, stroke, point.endedBy, point.server);
   const updated: Point = { ...point };
   if (stroke) updated.stroke = stroke;
   else delete updated.stroke;

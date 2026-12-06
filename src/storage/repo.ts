@@ -77,6 +77,14 @@ export async function allSettings(db: TennisDb): Promise<Settings> {
   return out;
 }
 
+/** Add players and matches from a file in one transaction (all or nothing), replacing nothing else. */
+export async function addData(db: TennisDb, players: Player[], matches: Match[]): Promise<void> {
+  await db.transaction('rw', db.players, db.matches, async () => {
+    await db.players.bulkPut(players);
+    await db.matches.bulkPut(matches);
+  });
+}
+
 /** Restore: replace every player, match and backed-up setting in one transaction (all or nothing). */
 export async function replaceAllData(
   db: TennisDb,

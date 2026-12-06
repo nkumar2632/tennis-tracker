@@ -4,7 +4,7 @@
  */
 import type { GameSummary, Replay, ReplayedPoint } from './replay';
 import type { BySide, Stroke } from './types';
-import { SIDES, STROKES, otherSide } from './types';
+import { SIDES, STROKES, isReturnStroke, otherSide } from './types';
 
 /** A fraction such as "24 of 38". Percentages are computed for display; den 0 means "no data". */
 export interface Ratio {
@@ -35,9 +35,14 @@ export interface SideStats {
   return: {
     /**
      * Returns in play / serves in (the opponent's points that weren't double faults).
-     * Not in play: aces, unreturned serves, and this player's errors tagged with the Return stroke.
+     * Not in play: aces, unreturned serves, and this player's errors tagged as a return.
      */
     returnInPlay: Ratio;
+    /**
+     * Returns this player missed, by side, where the side was recorded: unreturned serves they faced
+     * and their errors tagged as a forehand or backhand return.
+     */
+    missedReturns: { forehand: number; backhand: number };
     /** Return points won / points where the opponent's first serve went in. */
     pointsWonVsFirstServe: Ratio;
     /** Return points won / points on the opponent's second serve (their double faults count as won). */
@@ -107,6 +112,7 @@ function emptySideStats(): SideStats {
     },
     return: {
       returnInPlay: ratio(),
+      missedReturns: { forehand: 0, backhand: 0 },
       pointsWonVsFirstServe: ratio(),
       pointsWonVsSecondServe: ratio(),
       returnGamesWon: ratio(),
@@ -133,7 +139,7 @@ function isReturnInPlay(rp: ReplayedPoint): boolean {
   const { endedBy } = rp;
   if (ending === 'ace' || ending === 'unreturned') return false;
   const returnerMissedReturn =
-    (ending === 'forced_error' || ending === 'unforced_error') && endedBy === rp.receiver && stroke === 'return';
+    (ending === 'forced_error' || ending === 'unforced_error') && endedBy === rp.receiver && isReturnStroke(stroke);
   return !returnerMissedReturn;
 }
 
@@ -161,6 +167,10 @@ function addPoint(stats: BySide<SideStats>, rp: ReplayedPoint): void {
   }
   if (point.ending === 'ace') sv.serve.aces += 1;
   if (point.ending === 'unreturned') sv.serve.unreturnedServes += 1;
+  const missedReturn =
+    point.ending === 'unreturned' || ((point.ending === 'forced_error' || point.ending === 'unforced_error') && endedBy === receiver);
+  if (missedReturn && point.stroke === 'forehand_return') rt.return.missedReturns.forehand += 1;
+  if (missedReturn && point.stroke === 'backhand_return') rt.return.missedReturns.backhand += 1;
 
   // Rally endings
   const by = stats[endedBy];

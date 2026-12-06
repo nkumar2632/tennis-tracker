@@ -113,6 +113,27 @@ export function reportDocDefinition(report: Report): Record<string, unknown> {
     );
   }
 
+  if (report.missedReturns) {
+    const body: Node[][] = [
+      [
+        cell('Return side', { style: 'colHead' }),
+        cell(names.player, { style: 'colHead', color: COLORS.player, alignment: 'right' }),
+        cell(names.opponent, { style: 'colHead', alignment: 'right' }),
+      ],
+      ...report.missedReturns.map((row) => [
+        cell(row.label),
+        cell(String(row.values.player), { alignment: 'right' }),
+        cell(String(row.values.opponent), { alignment: 'right' }),
+      ]),
+    ];
+    content.push(
+      section(cell('Missed returns by side (unreturned serves and return errors)', { style: 'h2' }), {
+        table: { headerRows: 1, widths: ['*', 120, 120], body },
+        layout: tableLayout,
+      }),
+    );
+  }
+
   const seasonSection: Node[] = [cell(`This match vs ${names.player}'s season`, { style: 'h2' })];
   const { comparison } = report;
   if (comparison.tooFew) {
