@@ -8,7 +8,7 @@ import { FORMAT_PRESETS, isFinishedSetScore, setsToWin } from './format';
 import { appendPoint, awardCurrentGame, deletePoint, editPoint, insertPoint, recordFault, replaceLog, setServer, undo, type PointEdit } from './log';
 import { pointsOf } from './match';
 import { replay, type GameItem, type GameSummary } from './replay';
-import { serverOf, setsWon, type ScoreState } from './scoring';
+import { isBreakPoint, pointStakes, serverOf, setsWon, type ScoreState } from './scoring';
 import { simulateMatch } from './simulate';
 import { computeStats, chartedSetNumbers } from './stats';
 import { newMatch } from './test-helpers';
@@ -113,6 +113,23 @@ describe('scoring invariants', () => {
         const r = replay(m);
         for (const rp of r.points) assertLegal(m.format, rp.after);
         for (const re of r.events) assertLegal(m.format, re.after);
+      }),
+    );
+  });
+
+  it('what a point was worth (game, set, match, break point) matches what winning it did', () => {
+    fc.assert(
+      fc.property(matchArb, (m) => {
+        for (const rp of replay(m).points) {
+          const stakes = pointStakes(m.format, rp.before);
+          const stake = stakes.find((s) => s.side === rp.winner);
+          if (!rp.endsGame) expect(stake).toBeUndefined();
+          else expect(stake?.wins).toBe(rp.endsMatch ? 'match' : rp.endsSet ? 'set' : 'game');
+          // A break point is exactly the receiver's chance to win a regular game.
+          const receiverStake = stakes.find((s) => s.side === rp.receiver);
+          expect(receiverStake?.breakPoint ?? false).toBe(isBreakPoint(m.format, rp.before));
+          expect(stakes.find((s) => s.side === rp.server)?.breakPoint ?? false).toBe(false);
+        }
       }),
     );
   });

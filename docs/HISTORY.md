@@ -1,6 +1,6 @@
 # Tennis Tracker: project history and build record
 
-*Last updated December 6, 2026, after Phase 7.*
+*Last updated December 6, 2026, after Phase 8.*
 
 I built Tennis Tracker to chart my son's junior tennis matches point by point from the stands. This
 document records why I built it, what I set out to do, the decisions I made, and how it came
@@ -104,7 +104,8 @@ Every decision, including later ones, is recorded in the Decisions table in [PLA
 | Oct 24 | Project history and a small fix | [#6](https://github.com/nkumar2632/tennis-tracker/pull/6) |
 | Oct 24 | Fast4 format | [#7](https://github.com/nkumar2632/tennis-tracker/pull/7) |
 | Dec 6 | **Phase 6:** return sides, a fixed shot row, sending a match to another phone | [#8](https://github.com/nkumar2632/tennis-tracker/pull/8) |
-| Dec 6 | **Phase 7:** change the server and award missed games mid-match | |
+| Dec 6 | **Phase 7:** change the server and award missed games mid-match | [#9](https://github.com/nkumar2632/tennis-tracker/pull/9) |
+| Dec 6 | **Phase 8:** big-point banner (break, set and match points) | |
 
 ## 6. Phase by phase
 
@@ -247,6 +248,19 @@ Both are kept in the match's log as corrections alongside the points, so the sco
 every stat stay consistent, Undo works on them, and they show (and can be removed) in the timeline.
 Awarded games count in the score but not in the stats, since their points weren't charted.
 
+### Phase 8: calling the big points
+
+I wanted the app to tell me when a big point is coming, the way a TV caption does. Before a break
+point, set point or match point, the line under the score turns into a banner: "Break point for Lee",
+then "Break point #2 for Lee" if he gets another one in the same game; set points are numbered
+through the set, match points through the whole match. Blue is my son's chance, grey the opponent's.
+Only the biggest one shows, so a set point that is also a break point just says set point. On a
+no-ad deciding point both players can have one, and both show. The banner takes exactly the place
+of the old status line, so none of the buttons move when it appears.
+
+It's worked out from the score like everything else, so it stays right after edits, awarded games
+and server changes.
+
 ## 7. Practical notes
 
 - **Where the data lives:** only on the phone, in the home-screen app's storage. GitHub hosts the
@@ -297,6 +311,7 @@ without a browser. The UI keeps the open match in memory and saves it after ever
 |---|---|
 | `src/domain/types.ts` | Player, Match, Point, formats, endings, strokes |
 | `src/domain/scoring.ts`, `replay.ts`, `format.ts` | Scoring engine, replay, format presets and validation |
+| `src/domain/bigPoints.ts` | Break, set and match points for the point-entry banner, numbered |
 | `src/domain/log.ts`, `match.ts` | Point-log operations; creating and updating matches; outcomes |
 | `src/domain/stats.ts`, `statRows.ts` | Every stat; how stats are grouped and labeled on screen |
 | `src/domain/season.ts`, `report.ts`, `pdfDoc.ts`, `excel.ts` | Season comparison; report content; PDF and Excel layouts |
@@ -360,7 +375,7 @@ Reload banner on Home or Settings. The installed version number is at the bottom
 
 **Testing approach:** domain unit and property tests; storage tests against an in-memory IndexedDB;
 screen tests that render the real routes in happy-dom; and manual browser checks at iPhone sizes. As
-of Phase 7: 267 tests in 22 files.
+of Phase 8: 279 tests in 23 files.
 
 ## 10. Known limits and ideas not built
 
