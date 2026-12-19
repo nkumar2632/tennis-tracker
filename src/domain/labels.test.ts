@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FORMAT_PRESETS } from './format';
-import { STROKE_BUTTONS, describePoint, formatSummary, gameHeading, resultLine, scoreLine, strokeChoices, strokeQuestion } from './labels';
+import { STROKE_BUTTONS, describePoint, deuceLabel, formatSummary, gameHeading, resultLine, scoreLine, strokeChoices, strokeQuestion } from './labels';
 import { endMatchEarly, suspendMatch } from './log';
 import { replay } from './replay';
 import { newMatch, play } from './test-helpers';
@@ -88,5 +88,13 @@ describe('gameHeading', () => {
     expect(gameHeading(r.games[12]!, names)).toBe('Set 1 · Tiebreak');
     expect(gameHeading(r.games[13]!, names)).toBe('Set 2 · Game 1 · Lee serving');
     expect(gameHeading(r.games.at(-1)!, names)).toBe('Match tiebreak');
+  });
+});
+
+describe('deuce label', () => {
+  it('numbers deuces from the second one on', () => {
+    expect(deuceLabel(1)).toBe('Deuce');
+    expect(deuceLabel(2)).toBe('Deuce #2');
+    expect(deuceLabel(5)).toBe('Deuce #5');
   });
 });

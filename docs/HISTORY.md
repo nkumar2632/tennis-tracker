@@ -1,6 +1,6 @@
 # Tennis Tracker: project history and build record
 
-*Last updated December 19, 2026, after the point-entry reorder.*
+*Last updated December 19, 2026, after the deuce count.*
 
 I built Tennis Tracker to chart my son's junior tennis matches point by point from the stands. This
 document records why I built it, what I set out to do, the decisions I made, and how it came
@@ -107,6 +107,7 @@ Every decision, including later ones, is recorded in the Decisions table in [PLA
 | Dec 6 | **Phase 7:** change the server and award missed games mid-match | [#9](https://github.com/nkumar2632/tennis-tracker/pull/9) |
 | Dec 6 | **Phase 8:** big-point banner (break, set and match points) | [#10](https://github.com/nkumar2632/tennis-tracker/pull/10) |
 | Dec 19 | Point entry reordered top to bottom: serve, how the point ended, which shot | [#11](https://github.com/nkumar2632/tennis-tracker/pull/11) |
+| Dec 19 | Deuce count at deuce (advantage scoring) | |
 
 ## 6. Phase by phase
 
@@ -276,6 +277,13 @@ same day, with the score and every point carried over. Along the way, one of the
 where changing the server would end the match before the last charted point. The app already refuses
 that change, and there's now a test for it.
 
+### After Phase 8: counting deuces
+
+Long deuce games are part of the story of a match, so I asked to see which deuce is being played.
+With advantage scoring, the line under the score now starts with **DEUCE** at 40-40, then
+**DEUCE #2**, **DEUCE #3** and so on each time the game comes back to deuce. It's read straight from
+the score, so it's always right after edits.
+
 ## 7. Practical notes
 
 - **Where the data lives:** only on the phone, in the home-screen app's storage. GitHub hosts the
@@ -396,7 +404,7 @@ Reload banner on Home or Settings. The installed version number is at the bottom
 
 **Testing approach:** domain unit and property tests; storage tests against an in-memory IndexedDB;
 screen tests that render the real routes in happy-dom; and manual browser checks at iPhone sizes. As
-of the point-entry reorder: 281 tests in 23 files.
+of the deuce count: 286 tests in 23 files.
 
 ## 10. Known limits and ideas not built
 

@@ -52,6 +52,8 @@ and reopening the app also picks up the new version.
   biggest shows: a set point that is also a break point says set point. On a no-ad deciding point
   both players can have one, so both show, by color. The banner sits where the status line was, so
   the buttons don't move.
+- **Deuce count:** with advantage scoring, the line under the score starts with **DEUCE** at 40-40,
+  then **DEUCE #2**, **DEUCE #3**... each time the game comes back to deuce.
 - **Undo** steps back one tap. Tap the last-point line, or **Points**, to change, delete or insert
   any point.
 - **Wrong server?** ••• → **Change server…** and pick who is serving this game. It applies from the
