@@ -164,7 +164,29 @@ describe('point entry', () => {
     tap('Lee unforced error'); // 30-40
     expect(statusText()).toBe('Break point #3 for Lee');
     tap('Sam winner'); // deuce
-    expect(statusText()).toContain('1st serve · Sam serving');
+    expect(statusText()).toBe('Deuce1st serve');
+  });
+
+  it('numbers the deuces in a game with advantage scoring, also on a second serve', async () => {
+    await openChart({ ...play(match, 'p p p o o'), id: 'm1' }); // 40-30
+    expect(document.querySelector('.deuce-pill')).toBeNull();
+    tap('Lee winner'); // deuce
+    expect(statusText()).toBe('Deuce1st serve'); // the scoreboard's dot shows who serves
+    expect(document.querySelector('.sb-player .sb-serve')!.getAttribute('aria-label')).toBe('serving');
+    tap('Sam winner'); // advantage Sam
+    expect(document.querySelector('.deuce-pill')).toBeNull();
+    tap('Lee winner'); // back to deuce
+    expect(document.querySelector('.deuce-pill')!.textContent).toBe('Deuce #2');
+    tap('Fault');
+    expect(statusText()).toBe('Deuce #22ND SERVE');
+    tap('Sam winner'); // advantage Sam: the usual line again
+    expect(statusText()).toBe('1st serve · Sam serving');
+  });
+
+  it('shows no deuce count with no-ad scoring', async () => {
+    const noAd = newMatch({ ...FORMAT_PRESETS.bestOf3, noAd: true }, { opponentName: 'Lee' });
+    await openChart({ ...play(noAd, 'p p p o o o'), id: 'm1' });
+    expect(document.querySelector('.deuce-pill')).toBeNull();
   });
 
   it('shows set and match points, and none once the match is over', async () => {

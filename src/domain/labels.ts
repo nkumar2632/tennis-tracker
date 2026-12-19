@@ -156,3 +156,8 @@ export function bigPointLabel(bp: BigPoint): string {
 export function describeBigPoint(bp: BigPoint, names: BySide<string>): string {
   return `${bigPointLabel(bp)} for ${names[bp.side]}`;
 }
+
+/** "Deuce" for the first deuce of a game, then "Deuce #2", "Deuce #3"... */
+export function deuceLabel(n: number): string {
+  return n > 1 ? `Deuce #${n}` : 'Deuce';
+}

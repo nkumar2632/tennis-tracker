@@ -272,6 +272,17 @@ export function pointStakes(format: MatchFormat, state: ScoreState): PointStake[
   return stakes;
 }
 
+/**
+ * Which deuce of the current game this is (1 for the first, 2 after an advantage is lost, ...), or null
+ * when the score isn't deuce. Only with advantage scoring, and never in a tiebreak.
+ */
+export function deuceNumber(format: MatchFormat, state: ScoreState): number | null {
+  if (format.noAd || state.tiebreak || state.winner) return null;
+  const { player, opponent } = state.points;
+  // Raw point counts keep going past 3: deuce is 3-3, then 4-4, 5-5...
+  return player === opponent && player >= 3 ? player - 2 : null;
+}
+
 /** Break points, 30-30, deuce/advantage (incl. the no-ad deciding point), and every tiebreak point. */
 export function isPressurePoint(format: MatchFormat, state: ScoreState): boolean {
   if (state.winner) return false;

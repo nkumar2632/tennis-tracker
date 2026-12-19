@@ -15,9 +15,10 @@ for iPhone. All data stays on the phone (IndexedDB); there are no accounts and n
 3. Always open the app from the home-screen icon. On iOS the home-screen app keeps its own data,
    separate from Safari, so matches charted in a Safari tab won't show up in the app.
 
-When a new version is deployed, the app shows **"A new version is ready — Reload"**. It never
-reloads by itself, so an update can't interrupt a match. Closing and reopening the app also
-picks up the new version.
+When a new version is deployed, the Home screen shows **"A new version is ready — Reload"** (never
+the charting screen). It never reloads by itself, so an update can't interrupt a match; to update
+mid-match, go to Home between points and tap Reload, and the match reopens where it was. Closing
+and reopening the app also picks up the new version.
 
 ## Charting a match
 
@@ -51,6 +52,8 @@ picks up the new version.
   biggest shows: a set point that is also a break point says set point. On a no-ad deciding point
   both players can have one, so both show, by color. The banner sits where the status line was, so
   the buttons don't move.
+- **Deuce count:** with advantage scoring, the line under the score starts with **DEUCE** at 40-40,
+  then **DEUCE #2**, **DEUCE #3**... each time the game comes back to deuce.
 - **Undo** steps back one tap. Tap the last-point line, or **Points**, to change, delete or insert
   any point.
 - **Wrong server?** ••• → **Change server…** and pick who is serving this game. It applies from the

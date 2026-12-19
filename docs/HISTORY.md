@@ -1,6 +1,6 @@
 # Tennis Tracker: project history and build record
 
-*Last updated December 19, 2026, after the point-entry reorder.*
+*Last updated December 19, 2026, after the deuce count.*
 
 I built Tennis Tracker to chart my son's junior tennis matches point by point from the stands. This
 document records why I built it, what I set out to do, the decisions I made, and how it came
@@ -106,7 +106,8 @@ Every decision, including later ones, is recorded in the Decisions table in [PLA
 | Dec 6 | **Phase 6:** return sides, a fixed shot row, sending a match to another phone | [#8](https://github.com/nkumar2632/tennis-tracker/pull/8) |
 | Dec 6 | **Phase 7:** change the server and award missed games mid-match | [#9](https://github.com/nkumar2632/tennis-tracker/pull/9) |
 | Dec 6 | **Phase 8:** big-point banner (break, set and match points) | [#10](https://github.com/nkumar2632/tennis-tracker/pull/10) |
-| Dec 19 | Point entry reordered top to bottom: serve, how the point ended, which shot | |
+| Dec 19 | Point entry reordered top to bottom: serve, how the point ended, which shot | [#11](https://github.com/nkumar2632/tennis-tracker/pull/11) |
+| Dec 19 | Deuce count at deuce (advantage scoring) | [#12](https://github.com/nkumar2632/tennis-tracker/pull/12) |
 
 ## 6. Phase by phase
 
@@ -271,6 +272,18 @@ down the screen and I go back to the top for the next serve. I saw a side-by-sid
 before it was built. Nothing moves between taps, and there's a little extra space between the shot
 buttons and Undo.
 
+That request came in the middle of a match, and I switched to the new version between points the
+same day, with the score and every point carried over. Along the way, one of the automated tests turned up a rare case
+where changing the server would end the match before the last charted point. The app already refuses
+that change, and there's now a test for it.
+
+### After Phase 8: counting deuces
+
+Long deuce games are part of the story of a match, so I asked to see which deuce is being played.
+With advantage scoring, the line under the score now starts with **DEUCE** at 40-40, then
+**DEUCE #2**, **DEUCE #3** and so on each time the game comes back to deuce. It's read straight from
+the score, so it's always right after edits.
+
 ## 7. Practical notes
 
 - **Where the data lives:** only on the phone, in the home-screen app's storage. GitHub hosts the
@@ -285,6 +298,12 @@ buttons and Undo.
   upkeep. Hosting on a home NAS wouldn't move the data off the phone, and changing the address would
   mean moving data by backup and restore. The NAS is better used as a place to keep backups (iPhone
   Files app → Connect to Server).
+- **Updates:** a new version downloads in the background. The "A new version is ready" banner with
+  **Reload** shows only on the Home screen (and Settings), never while charting, so it can't
+  interrupt a point. To update mid-match, tap ‹ Home between points, tap Reload, and the app reopens
+  the match where it was. If the banner isn't there yet, closing and reopening the app makes it check
+  again; a new version can take about 10 minutes to reach the phone. The build number at the bottom of
+  Home shows which version is installed.
 - **Public repository:** on GitHub's free plan, Pages publishes from public repositories. The code is
   visible; match data never is. The website is open to anyone with the link.
 
@@ -385,7 +404,7 @@ Reload banner on Home or Settings. The installed version number is at the bottom
 
 **Testing approach:** domain unit and property tests; storage tests against an in-memory IndexedDB;
 screen tests that render the real routes in happy-dom; and manual browser checks at iPhone sizes. As
-of the point-entry reorder: 281 tests in 23 files.
+of the deuce count: 286 tests in 23 files.
 
 ## 10. Known limits and ideas not built
 

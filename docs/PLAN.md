@@ -14,6 +14,7 @@ two ever disagree; update this file when a decision changes.
 - [x] **Phase 7:** change the server and award missed games mid-match
 - [x] **Phase 8:** big-point banner (break, set and match points) while charting
 - [x] **Point-entry order** (after Phase 8): serve, then how the point ended, then which shot, top to bottom
+- [x] **Deuce count** (after Phase 8): which deuce of the game, with advantage scoring
 
 Stop at the end of each phase so the owner can test on their iPhone.
 
@@ -38,6 +39,7 @@ Stop at the end of each phase so the owner can test on their iPhone.
 | Layout | The player being charted is always on the left and listed first; light high-contrast theme. |
 | Logged-point feedback (Phase 1 testing) | Every tap that logs a point shows "✓ Point N · Sam: forehand winner" (flashes), the score pops, and the tapped button flashes. Undo shows what it undid. The stroke question sits in its own fixed row so nothing moves between taps. |
 | Second serve (Phase 1 testing) | After Fault, a yellow "2ND SERVE" banner shows and Fault becomes Double fault. A second serve that goes in needs no extra tap: just log how the point ended. |
+| Deuce count (after Phase 8) | With advantage scoring, at deuce the status line starts with a black **DEUCE** label, then **DEUCE #2**, **DEUCE #3**... each time the game returns to deuce (the number shows from the second on, like the big-point banner). It comes from the score itself (3-3 points is the first deuce, 4-4 the second), so it needs nothing stored. While it shows, the line drops "X serving" to fit (the scoreboard dot shows the server): "DEUCE #2 1st serve" or, after a fault, "DEUCE #2 2ND SERVE" in yellow. Not with no-ad scoring (40-40 is the deciding point) or in tiebreaks. |
 | Point-entry order (after Phase 8) | Top to bottom in the order a point is charted: score, status/big-point banner, last point, then the serve row, the rally grid, and the shot row last, just above Undo (with a little extra space so a shot tap doesn't land on Undo). Each point flows down the screen, then back to the top for the next serve. Nothing moves between taps. |
 | Big-point banner (Phase 8) | On point entry, before a break point, set point or match point, the status line under the score becomes a banner: "Break point for Lee", "Set point #3 for Sam", "Match point #2 for Sam". The number is that player's count of that kind of chance: break points in the current game, set points in the current set, match points over the whole match; it shows from the second one on. Only charted points count (an awarded game ends the count). Only the biggest shows per player (match point, then set point, then break point; a set point that is also a break point says set point); a server's ordinary game point isn't shown. On a no-ad deciding point or a sudden-death tiebreak point both players can have one: both show, without names (blue is the player, grey the opponent, as on the rally buttons). After a fault the yellow 2ND SERVE stays in front of it. The banner takes the status line's place at the same height, so nothing below moves. |
 | Corrections mid-match (Phase 7) | The log holds two kinds of correction besides points, in order with them. **Change server** (••• → Change server…): "X serves this game"; it goes in at the start of the current game (or tiebreak), so points already charted in it are re-scored with the right server, earlier games are untouched, and the rotation continues from there; a second change for the same game replaces the first. **Award a game** (••• → Award a game…): the current game goes to one side without (the rest of) its points; a pending fault is dropped; an awarded tiebreak has no tiebreak score. Awarded games count in the score but not in game stats (hold %, break %, consolidation, break-back); points charted before the award still count. Both appear in the timeline, are undone by Undo (a server change too, though it sits earlier in the log), and can be removed from the timeline. Match info says how many games were awarded without charting. |
@@ -98,6 +100,8 @@ Everything else is derived:
   no-ad deciding point.
 - **Set point / match point:** a player wins the set (or the match) by winning the point, in a game,
   a tiebreak or a match tiebreak. Shown on the big-point banner only, not counted as a stat.
+- **Deuce number:** advantage scoring only, regular games only: at n-n points (n ≥ 3) it is deuce
+  number n − 2 of the game.
 - **Pressure point:** break points, 30-30, deuce, either advantage, the no-ad deciding point, and
   every tiebreak and match-tiebreak point.
 - **Hold % / break %:** finished regular games only (tiebreaks excluded).

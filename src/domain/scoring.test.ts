@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FORMAT_PRESETS } from './format';
 import { replay } from './replay';
 import {
+  deuceNumber,
   initialScore,
   isBreakPoint,
   isPressurePoint,
@@ -352,5 +353,28 @@ describe('late start (joining a match in progress)', () => {
     const r = replay(m);
     expect(r.points.every((p) => p.setNumber === 2)).toBe(true);
     expect(r.games[0]?.setNumber).toBe(2);
+  });
+});
+
+describe('deuce number', () => {
+  it('counts deuces within a game: 40-40 is the first, each return to deuce the next', () => {
+    expect(deuceNumber(AD, run(AD, ''))).toBeNull();
+    expect(deuceNumber(AD, run(AD, 'ppoo'))).toBeNull(); // 30-30
+    expect(deuceNumber(AD, run(AD, 'pppooo'))).toBe(1);
+    expect(deuceNumber(AD, run(AD, 'pppooop'))).toBeNull(); // advantage
+    expect(deuceNumber(AD, run(AD, 'pppooopo'))).toBe(2);
+    expect(deuceNumber(AD, run(AD, 'pppooopoop'))).toBe(3);
+    // Sam wins the game from the third deuce; the next game starts the count again.
+    expect(run(AD, 'pppooopoop pp').games).toEqual({ player: 1, opponent: 0 });
+    expect(deuceNumber(AD, run(AD, 'pppooopoop pp'))).toBeNull();
+    expect(deuceNumber(AD, run(AD, 'pppooopoop pp pppooo'))).toBe(1);
+  });
+
+  it('has none with no-ad scoring or in a tiebreak', () => {
+    expect(deuceNumber(NO_AD, run(NO_AD, 'pppooo'))).toBeNull();
+    const tiebreak = run(AD, games('popopopopopo')); // 6-6
+    expect(tiebreak.tiebreak).not.toBeNull();
+    expect(deuceNumber(AD, run(AD, 'pppooo', tiebreak))).toBeNull();
+    expect(deuceNumber(AD, run(AD, 'pppooopppooo', tiebreak))).toBeNull();
   });
 });

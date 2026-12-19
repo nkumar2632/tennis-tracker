@@ -586,6 +586,30 @@ textarea:focus {
   text-overflow: ellipsis;
 }
 
+/* At deuce (advantage scoring): "DEUCE #2" in front of the usual status line. */
+.status-deuce {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-deuce .status-text {
+  min-width: 0;
+}
+
+.deuce-pill {
+  flex: none;
+  background: var(--fg);
+  color: #fff;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  animation: pop 0.35s ease-out;
+}
+
 .status-second {
   background: var(--second-serve);
   color: #000;

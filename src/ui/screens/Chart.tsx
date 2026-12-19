@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link, useLocation } from 'wouter';
 import { nextBigPoints } from '../../domain/bigPoints';
-import { bigPointLabel, describeEvent, describePoint, resultLine, scoreLine, strokeChoices, strokeQuestion } from '../../domain/labels';
+import { bigPointLabel, describeEvent, describePoint, deuceLabel, resultLine, scoreLine, strokeChoices, strokeQuestion } from '../../domain/labels';
 import {
   appendPoint,
   awardCurrentGame,
@@ -22,7 +22,7 @@ import {
   type PointInput,
 } from '../../domain/log';
 import { replay, type ReplayedPoint } from '../../domain/replay';
-import { pointScoreLabel, serverOf, type ScoreState } from '../../domain/scoring';
+import { deuceNumber, pointScoreLabel, serverOf, type ScoreState } from '../../domain/scoring';
 import type { BySide, Ending, LogEvent, Side } from '../../domain/types';
 import { SIDES, isPoint } from '../../domain/types';
 import { db } from '../../storage/db';
@@ -126,6 +126,8 @@ export function ChartScreen({ id }: { id: string }) {
   const chips = last && !lastEvent && !match.pendingFault && !over && !ended ? strokeChoices(last) : [];
   // Break, set and match points riding on the next point, for the banner.
   const bigPoints = over || ended ? [] : nextBigPoints(r);
+  // Which deuce of the game (advantage scoring): shown at the front of the status line.
+  const deuce = over || ended ? null : deuceNumber(match.format, state);
 
   /** Ignore a second tap that lands too soon after the previous one. */
   const guarded = (e: MouseEvent<HTMLElement>, action: () => void) => {
@@ -197,9 +199,21 @@ export function ChartScreen({ id }: { id: string }) {
           ))}
         </div>
       ) : (
-        <div className={match.pendingFault ? 'status status-second' : 'status'} role="status" aria-live="polite">
+        <div
+          className={`status${match.pendingFault ? ' status-second' : ''}${deuce !== null ? ' status-deuce' : ''}`}
+          role="status"
+          aria-live="polite"
+        >
+          {deuce !== null && <span className="deuce-pill">{deuceLabel(deuce)}</span>}
           <span className="status-text">
-            {match.pendingFault ? <strong>2ND SERVE · {names[server!]} serving</strong> : status}
+            {deuce !== null ? (
+              // No room for the server's name next to the deuce; the scoreboard's dot shows who serves.
+              match.pendingFault ? <strong>2ND SERVE</strong> : '1st serve'
+            ) : match.pendingFault ? (
+              <strong>2ND SERVE · {names[server!]} serving</strong>
+            ) : (
+              status
+            )}
           </span>
         </div>
       )}
