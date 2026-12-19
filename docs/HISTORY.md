@@ -108,7 +108,7 @@ Every decision, including later ones, is recorded in the Decisions table in [PLA
 | Dec 6 | **Phase 8:** big-point banner (break, set and match points) | [#10](https://github.com/nkumar2632/tennis-tracker/pull/10) |
 | Dec 19 | Point entry reordered top to bottom: serve, how the point ended, which shot | [#11](https://github.com/nkumar2632/tennis-tracker/pull/11) |
 | Dec 19 | Deuce count at deuce (advantage scoring) | [#12](https://github.com/nkumar2632/tennis-tracker/pull/12) |
-| Dec 19 | Fix: the shot can be entered for the match's last point | |
+| Dec 19 | Fix: the shot can be entered for the match's last point | [#13](https://github.com/nkumar2632/tennis-tracker/pull/13) |
 
 ## 6. Phase by phase
 
