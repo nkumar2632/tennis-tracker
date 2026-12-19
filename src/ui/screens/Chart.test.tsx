@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FORMAT_PRESETS } from '../../domain/format';
+import { endMatchEarly } from '../../domain/log';
 import { pointsOf } from '../../domain/match';
 import { replay } from '../../domain/replay';
 import { newMatch, play } from '../../domain/test-helpers';
@@ -150,6 +151,22 @@ describe('point entry', () => {
     expect(screen.getAllByText('Sam won 8-0').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Ace' })).toBeNull();
     expect(screen.getByRole('button', { name: /Undo/ })).toBeTruthy();
+  });
+
+  it('still asks which shot won the match on the last point, and saves it', async () => {
+    await openChart({ ...play(newMatch(FORMAT_PRESETS.proSet8, { opponentName: 'Lee' }), 'gp*7 p p p'), id: 'm1' });
+    tap('Sam winner'); // match point won
+    expect(screen.getAllByText('Sam won 8-0').length).toBeGreaterThan(0);
+    const strokes = screen.getByLabelText('Shot that ended the last point');
+    expect(strokes.textContent).toContain("Sam's winner: which shot?");
+    fireEvent.click(within(strokes).getByRole('button', { name: 'Forehand' }));
+    expect(lastPoint()).toContain('Sam: forehand winner');
+    await waitFor(async () => expect(pointsOf(await stored()).at(-1)).toMatchObject({ stroke: 'forehand' }));
+  });
+
+  it('asks nothing after a match that ended early', async () => {
+    await openChart({ ...endMatchEarly(play(match, 'pU'), { kind: 'stopped' }), id: 'm1' });
+    expect(screen.getByLabelText('Shot that ended the last point').textContent).toBe('');
   });
 
   it('shows a banner on break points, numbered within the game, alongside the second serve', async () => {
