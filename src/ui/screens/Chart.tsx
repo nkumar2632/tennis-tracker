@@ -123,7 +123,8 @@ export function ChartScreen({ id }: { id: string }) {
   // A correction (awarded game, server change) at the end of the log is what the last tap did.
   const lastEntry = match.points.at(-1);
   const lastEvent = lastEntry && !isPoint(lastEntry) ? lastEntry : null;
-  const chips = last && !lastEvent && !match.pendingFault && !over && !ended ? strokeChoices(last) : [];
+  // The shot question stays for the match-winning point too (under the result), so it can be filled in.
+  const chips = last && !lastEvent && !match.pendingFault && !ended ? strokeChoices(last) : [];
   // Break, set and match points riding on the next point, for the banner.
   const bigPoints = over || ended ? [] : nextBigPoints(r);
   // Which deuce of the game (advantage scoring): shown at the front of the status line.
