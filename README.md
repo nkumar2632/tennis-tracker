@@ -27,6 +27,8 @@ picks up the new version.
   it: sets to 4 games, a 5-point tiebreak at 3-3 decided by one point at 4-4, no-ad, and a 10-point
   match tiebreak instead of a third set). Everything can be adjusted under **Adjust**, e.g. a 7-point
   tiebreak. In a Fast4 tiebreak the 4-4 point is served by the player who received first.
+- **Top to bottom:** the screen follows a point in order: serve buttons, then how the point ended,
+  then which shot (just above Undo).
 - **One tap per point** on the first serve: Ace, Unreturned, or how the rally ended (Winner /
   Unforced error / Forced error, under the player who hit that shot).
 - **Fault** on a first serve: the yellow 2ND SERVE banner appears. If the second serve goes in, just

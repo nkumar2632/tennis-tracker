@@ -1,6 +1,6 @@
 # Tennis Tracker: project history and build record
 
-*Last updated December 6, 2026, after Phase 8.*
+*Last updated December 19, 2026, after the point-entry reorder.*
 
 I built Tennis Tracker to chart my son's junior tennis matches point by point from the stands. This
 document records why I built it, what I set out to do, the decisions I made, and how it came
@@ -106,6 +106,7 @@ Every decision, including later ones, is recorded in the Decisions table in [PLA
 | Dec 6 | **Phase 6:** return sides, a fixed shot row, sending a match to another phone | [#8](https://github.com/nkumar2632/tennis-tracker/pull/8) |
 | Dec 6 | **Phase 7:** change the server and award missed games mid-match | [#9](https://github.com/nkumar2632/tennis-tracker/pull/9) |
 | Dec 6 | **Phase 8:** big-point banner (break, set and match points) | [#10](https://github.com/nkumar2632/tennis-tracker/pull/10) |
+| Dec 19 | Point entry reordered top to bottom: serve, how the point ended, which shot | |
 
 ## 6. Phase by phase
 
@@ -261,6 +262,15 @@ of the old status line, so none of the buttons move when it appears.
 It's worked out from the score like everything else, so it stays right after edits, awarded games
 and server changes.
 
+### After Phase 8: the screen in tapping order
+
+Charting a real match, I found myself going up and down the screen: the serve buttons were in the
+middle, how the point ended below them, and the shot question above both. I asked for it in the order
+I tap: serve first, then how the point ended, then which shot at the bottom. Now each point flows
+down the screen and I go back to the top for the next serve. I saw a side-by-side of both versions
+before it was built. Nothing moves between taps, and there's a little extra space between the shot
+buttons and Undo.
+
 ## 7. Practical notes
 
 - **Where the data lives:** only on the phone, in the home-screen app's storage. GitHub hosts the
@@ -375,7 +385,7 @@ Reload banner on Home or Settings. The installed version number is at the bottom
 
 **Testing approach:** domain unit and property tests; storage tests against an in-memory IndexedDB;
 screen tests that render the real routes in happy-dom; and manual browser checks at iPhone sizes. As
-of Phase 8: 279 tests in 23 files.
+of the point-entry reorder: 280 tests in 23 files.
 
 ## 10. Known limits and ideas not built
 
