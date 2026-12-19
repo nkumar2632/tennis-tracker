@@ -61,6 +61,20 @@ describe('point entry', () => {
     expect(lastPoint()).toContain('Lee: unforced error (2nd serve)');
   });
 
+  it('reads top to bottom in the order a point is charted: serve, how it ended, which shot', async () => {
+    await openChart();
+    tap('Lee unforced error');
+    const order = [
+      screen.getByRole('button', { name: 'Fault' }),
+      screen.getByRole('button', { name: 'Sam winner' }),
+      screen.getByLabelText('Shot that ended the last point'),
+      screen.getByRole('button', { name: /Undo/ }),
+    ];
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
   it('asks which shot ended the point, with every shot always in the same place and the returns last', async () => {
     await openChart();
     tap('Lee unforced error');

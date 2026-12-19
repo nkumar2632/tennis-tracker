@@ -81,6 +81,17 @@ describe('awarding a game', () => {
 });
 
 describe('changing the server', () => {
+  it('is refused when re-scoring the current game would end the match before the last point', () => {
+    // Lee won set 1 and leads 5-4; Sam serving goes 40-0 on aces, then deuce, then advantage on an ace.
+    const late = newMatch(FORMAT_PRESETS.bestOf3, {
+      startingScore: { completedSets: [{ games: { player: 3, opponent: 6 } }], games: { player: 4, opponent: 5 } },
+    });
+    const m = play(late, 'A A A o o o A');
+    // If Lee was serving, those aces were Lee's: he'd have won the match on the 4th point, with points left over.
+    expect(() => serve(m, 'opponent')).toThrow(MatchLogError);
+    expect(() => serve(m, 'opponent')).toThrow('That change would end the match before the last logged point');
+  });
+
   it('fixes who serves the current game, including points already charted in it', () => {
     // Sam was set to serve first, but Lee is serving: two points in, the parent notices.
     let m = play(newMatch(), 'A pU');

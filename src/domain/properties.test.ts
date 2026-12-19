@@ -5,7 +5,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { FORMAT_PRESETS, isFinishedSetScore, setsToWin } from './format';
-import { appendPoint, awardCurrentGame, deletePoint, editPoint, insertPoint, recordFault, replaceLog, setServer, undo, type PointEdit } from './log';
+import { MatchLogError, appendPoint, awardCurrentGame, deletePoint, editPoint, insertPoint, recordFault, replaceLog, setServer, undo, type PointEdit } from './log';
 import { pointsOf } from './match';
 import { replay, type GameItem, type GameSummary } from './replay';
 import { isBreakPoint, pointStakes, serverOf, setsWon, type ScoreState } from './scoring';
@@ -187,7 +187,15 @@ describe('log operation invariants', () => {
     fc.assert(
       fc.property(matchArb, eventArb, (m, e) => {
         fc.pre(replay(m).final.winner === null);
-        const after = e.kind === 'game_awarded' ? awardCurrentGame(m, e.side, 10_000, 'new') : setServer(m, e.side, 10_000, 'new');
+        let after: Match;
+        try {
+          after = e.kind === 'game_awarded' ? awardCurrentGame(m, e.side, 10_000, 'new') : setServer(m, e.side, 10_000, 'new');
+        } catch (err) {
+          // A server change re-scores the current game's aces and double faults; it is refused when that
+          // would end the match before the last logged point (see corrections.test.ts).
+          if (err instanceof MatchLogError) return fc.pre(false);
+          throw err;
+        }
         fc.pre(after.points.length === m.points.length + 1); // a server change can be a no-op
         expect(undo(after, 10_001).points).toEqual(m.points);
       }),

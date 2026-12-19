@@ -1,6 +1,7 @@
 /**
  * Point entry: the screen used live from the stands. Most points are one tap; second-serve points two.
- * Layout is fixed (nothing moves between taps) and fits one iPhone screen without scrolling.
+ * Layout is fixed (nothing moves between taps) and fits one iPhone screen without scrolling. It reads
+ * top to bottom in the order a point is charted: serve, how the point ended, then which shot.
  */
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link, useLocation } from 'wouter';
@@ -236,15 +237,6 @@ export function ChartScreen({ id }: { id: string }) {
       </button>
       )}
 
-      <div className="strokes" aria-label="Shot that ended the last point">
-        {chips.length > 0 && last && (
-          <>
-            <p className="strokes-prompt">{strokeQuestion(last, names)}</p>
-            <StrokeButtons choices={chips} value={last.point.stroke} onChange={(s) => apply((m) => setStroke(m, last.point.id, s))} />
-          </>
-        )}
-      </div>
-
       {error && (
         <div className="error-box" role="alert" onClick={() => setError(null)}>
           {error}
@@ -302,6 +294,16 @@ export function ChartScreen({ id }: { id: string }) {
           </div>
         </div>
       )}
+
+      {/* Last in the flow of a point (serve, how it ended, which shot), just above Undo. */}
+      <div className="strokes" aria-label="Shot that ended the last point">
+        {chips.length > 0 && last && (
+          <>
+            <p className="strokes-prompt">{strokeQuestion(last, names)}</p>
+            <StrokeButtons choices={chips} value={last.point.stroke} onChange={(s) => apply((m) => setStroke(m, last.point.id, s))} />
+          </>
+        )}
+      </div>
 
       <div className="bottombar">
         <button type="button" className="btn btn-undo" disabled={!canUndo(match)} onClick={doUndo}>

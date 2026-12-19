@@ -712,6 +712,8 @@ textarea:focus {
 .strokes {
   flex: none;
   height: 112px;
+  /* A little more room above Undo, so a shot tap doesn't land on it. */
+  margin-bottom: 6px;
 }
 
 .strokes-prompt {
