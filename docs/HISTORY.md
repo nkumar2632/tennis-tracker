@@ -385,7 +385,7 @@ Reload banner on Home or Settings. The installed version number is at the bottom
 
 **Testing approach:** domain unit and property tests; storage tests against an in-memory IndexedDB;
 screen tests that render the real routes in happy-dom; and manual browser checks at iPhone sizes. As
-of the point-entry reorder: 280 tests in 23 files.
+of the point-entry reorder: 281 tests in 23 files.
 
 ## 10. Known limits and ideas not built
 
