@@ -14,7 +14,7 @@ two ever disagree; update this file when a decision changes.
 - [x] **Phase 7:** change the server and award missed games mid-match
 - [x] **Phase 8:** big-point banner (break, set and match points) while charting
 - [x] **Point-entry order** (after Phase 8): serve, then how the point ended, then which shot, top to bottom
-- [ ] **Deuce count** (after Phase 8): which deuce of the game, with advantage scoring
+- [x] **Deuce count** (after Phase 8): which deuce of the game, with advantage scoring
 
 Stop at the end of each phase so the owner can test on their iPhone.
 
